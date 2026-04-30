@@ -30,8 +30,8 @@ export default function SigninScreen() {
     if (authError) {
       setError(authError.message);
     } else {
-      // Check onboarding status and navigate accordingly
-      router.replace("/(tabs)/explore");
+      // Navigate to tabs root - NavigationGuard will check onboarding and redirect if needed
+      router.replace("/(tabs)");
     }
   };
 
