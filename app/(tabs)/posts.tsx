@@ -247,10 +247,10 @@ export default function MessageWall() {
       prev.map((post) =>
         post.id === postId
           ? {
-              ...post,
-              isLiked: !post.isLiked,
-              likes: post.isLiked ? post.likes - 1 : post.likes + 1,
-            }
+            ...post,
+            isLiked: !post.isLiked,
+            likes: post.isLiked ? post.likes - 1 : post.likes + 1,
+          }
           : post
       )
     );
@@ -536,15 +536,13 @@ export default function MessageWall() {
           {sortOptions.map((option) => (
             <TouchableOpacity
               key={option.id}
-              className={`px-4 py-1.5 rounded-full mr-2 ${
-                activeSort === option.id ? 'bg-[#F59245]' : 'bg-gray-100'
-              }`}
+              className={`px-4 py-1.5 rounded-full mr-2 ${activeSort === option.id ? 'bg-[#F59245]' : 'bg-gray-100'
+                }`}
               onPress={() => setActiveSort(option.id)}
             >
               <Text
-                className={`text-sm font-medium ${
-                  activeSort === option.id ? 'text-white' : 'text-gray-600'
-                }`}
+                className={`text-sm font-medium ${activeSort === option.id ? 'text-white' : 'text-gray-600'
+                  }`}
               >
                 {option.label}
               </Text>
@@ -561,18 +559,16 @@ export default function MessageWall() {
             {petCategories.map((category) => (
               <TouchableOpacity
                 key={category.id}
-                className={`px-4 py-2 rounded-full mr-2 flex-row items-center ${
-                  activeCategory === category.id
+                className={`px-4 py-2 rounded-full mr-2 flex-row items-center ${activeCategory === category.id
                     ? 'bg-[#F59245]'
                     : 'bg-gray-100'
-                }`}
+                  }`}
                 onPress={() => setActiveCategory(category.id)}
               >
                 <Text className="text-lg mr-1">{category.icon}</Text>
                 <Text
-                  className={`text-sm font-medium ${
-                    activeCategory === category.id ? 'text-white' : 'text-gray-600'
-                  }`}
+                  className={`text-sm font-medium ${activeCategory === category.id ? 'text-white' : 'text-gray-600'
+                    }`}
                 >
                   {category.label}
                 </Text>
@@ -600,21 +596,21 @@ export default function MessageWall() {
         }
       />
 
-{/* Floating Create Button */}
-<TouchableOpacity
- className="absolute bottom-6 right-6 w-14 h-14 bg-[#F59245] rounded-full items-center justify-center shadow-lg"
- onPress={() => setShowCreateModal(true)}
->
- <Ionicons name="add" size={28} color="white" />
-</TouchableOpacity>
+      {/* Floating Create Button */}
+      <TouchableOpacity
+        className="absolute bottom-6 right-6 w-14 h-14 bg-[#F59245] rounded-full items-center justify-center shadow-lg"
+        onPress={() => setShowCreateModal(true)}
+      >
+        <Ionicons name="add" size={28} color="white" />
+      </TouchableOpacity>
 
-<ContentCreation
- visible={showCreateModal}
- onClose={() => setShowCreateModal(false)}
- onSubmit={handleCreatePost}
-/>
+      <ContentCreation
+        visible={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSubmit={handleCreatePost}
+      />
 
-<CommentsModal />
-</SafeAreaView>
-);
+      <CommentsModal />
+    </SafeAreaView>
+  );
 }

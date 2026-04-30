@@ -313,7 +313,7 @@ export default function WhoLikesYou() {
 
       {/* Upgrade Banner */}
       {!isPremium && likes.length > 0 && (
-        <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 pb-4">
+        <View className="absolute top-[50%] left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 pb-4">
           <TouchableOpacity
             className="bg-gradient-to-r from-[#F59245] to-[#f27130] py-3 rounded-xl items-center"
             onPress={handleUpgrade}

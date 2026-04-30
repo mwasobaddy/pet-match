@@ -1,113 +1,283 @@
-# Pet Match 🐾
+# Welcome to your Expo app 👋
 
-A Tinder-style pet matching app — swipe, match, and chat with other pet owners in your area. Built with Expo, React Native, and Supabase.
+This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-## Features
+## Get started
 
-- **Swipe to Match** — Discover nearby pets with a card-swipe interface. Like, pass, or super like to find your perfect pet match.
-- **Real-time Chat** — Message other pet owners directly with support for photos, stickers, and voice notes.
-- **Who Likes You** — See who's already liked your pet (with premium unlock for blurred profiles).
-- **Map Exploration** — Find pet-friendly parks, restaurants, vets, and grooming salons near you.
-- **Message Wall** — A social feed where pet owners can share posts and updates.
-- **Owner Profiles** — Browse and manage pet owner profiles with detailed pet information.
-- **Smart Matching Preferences** — Customize filters for species, size, age, distance, and more.
-- **Premium & Credits** — Unlock unlimited swipes, boosts, super likes, and see who liked you.
-- **Full Auth Flow** — Sign up, sign in, OTP verification, forgot/reset password.
-- **Profile Management** — Edit profile, manage pets, change email/phone.
+1. Install dependencies
 
-## Tech Stack
+   ```bash
+   npm install
+   ```
 
-| Category | Technology |
-|----------|-----------|
-| Framework | Expo + React Native |
-| Routing | Expo Router |
-| Backend | Supabase |
-| State Management | Zustand |
-| Data Fetching | TanStack React Query |
-| Styling | NativeWind (Tailwind CSS) |
-| Animations | React Native Reanimated, Gesture Handler |
-| Maps | react-native-maps |
+2. Start the app
 
-## Getting Started
+   ```bash
+   npx expo start
+   ```
 
-### Prerequisites
+In the output, you'll find options to open the app in a
 
-- Node.js 18+
-- npm or yarn
-- Expo CLI (`npx expo install`)
-- iOS Simulator or Android Emulator (or physical device with Expo Go)
+- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-### Installation
+You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+
+## Get a fresh project
+
+When you're ready, run:
 
 ```bash
-# Clone the repo
-git clone https://github.com/yourusername/pet-match.git
-cd pet-match
-
-# Install dependencies
-npm install
-
-# Start the development server
-npx expo start
+npm run reset-project
 ```
 
-From the Expo dev server, you can open the app in:
-- **iOS Simulator** — press `i`
-- **Android Emulator** — press `a`
-- **Expo Go** — scan the QR code with your phone
+This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
 
-## Project Structure
+## Learn more
 
-```
-app/
-├── (auth)/                  # Authentication screens (signin, signup, OTP, password reset)
-├── (tabs)/                  # Main tab navigation
-│   ├── explore.tsx          # Swipe-based pet discovery
-│   ├── who-likes.tsx        # See who liked your pet
-│   ├── chat.tsx             # Chat list & conversations
-│   ├── posts.tsx            # Social feed / message wall
-│   └── more.tsx             # Settings & account management
-├── onboarding/              # Onboarding flow (name, mobile, password)
-├── profile/                 # Profile management screens
-├── preferences/             # Matching preferences
-├── extra/                   # Map exploration & owner profiles
-├── (terms&conditions)/      # Terms of service & privacy policy
-├── subscription.tsx         # Premium subscription plans
-├── credits.tsx              # Credit packs purchase
-└── _layout.tsx              # Root layout with providers
-components/
-├── ui/                      # Reusable UI components (button, input, swipe-card, match-modal)
-└── custom-tab-icon.tsx      # Custom tab bar icons
-hooks/
-└── use-tab-bar.tsx          # Tab bar show/hide animation hook
-store/
-└── auth.store.ts            # Zustand auth state management
-```
+To learn more about developing your project with Expo, look at the following resources:
 
-## Environment Variables
+- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
+- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
-Create a `.env` file in the root directory:
+## Join the community
 
-```env
-EXPO_PUBLIC_SUPABASE_URL=your_supabase_url
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
+Join our community of developers creating universal apps.
 
-## Scripts
+- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
+- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
 
-| Command | Description |
-|---------|-------------|
-| `npm start` | Start Expo dev server |
-| `npm run android` | Run on Android |
-| `npm run ios` | Run on iOS |
-| `npm run web` | Run in web browser |
-| `npm run lint` | Run ESLint |
-| `npm run reset-project` | Reset to a blank app directory |
+import { Tabs } from 'expo-router';
+import React from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
-## Screenshots
+import { HapticTab } from '@/components/haptic-tab';
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-_Add screenshots of your app here._
+// Tab icon component with badge support
+function TabIcon({
+name,
+color,
+focused,
+badgeCount = 0,
+isCenter = false,
+isMore = false
+}: {
+name: string;
+color: string;
+focused: boolean;
+badgeCount?: number;
+isCenter?: boolean;
+isMore?: boolean;
+}) {
+const iconSize = 26;
 
-## License
+if (isCenter) {
+return (
+<View style={styles.centerTabWrapper}>
+<View style={[styles.centerTabOuter, focused && styles.centerTabOuterActive]}>
+<View style={[styles.centerTabInner, focused && styles.centerTabInnerActive]}>
+<MaterialCommunityIcons
+name={name as any}
+size={iconSize}
+color={focused ? '#FFFFFF' : color}
+/>
+</View>
+</View>
+</View>
+);
+}
 
-MIT
+if (isMore) {
+return (
+<View style={styles.moreTabWrapper}>
+<MaterialCommunityIcons
+name="dots-horizontal"
+size={26}
+color={focused ? '#e36222' : color}
+/>
+</View>
+);
+}
+
+return (
+<View style={styles.tabIconWrapper}>
+<MaterialCommunityIcons
+name={name as any}
+size={iconSize}
+color={focused ? '#e36222' : color}
+/>
+{badgeCount > 0 && (
+<View style={styles.badge}>
+<View style={styles.badgeDot} />
+</View>
+)}
+</View>
+);
+}
+
+export default function TabLayout() {
+const colorScheme = useColorScheme();
+const colors = Colors[colorScheme ?? 'light'];
+
+return (
+<Tabs
+screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopWidth: 0,
+          height: 85,
+          paddingBottom: Platform.OS === 'ios' ? 20 : 10,
+          paddingTop: 10,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          position: 'absolute',
+          elevation: 0,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 10,
+        },
+        tabBarActiveTintColor: '#e36222',
+        tabBarInactiveTintColor: colorScheme === 'dark' ? '#6e6865' : '#9CA3AF',
+        tabBarButton: (props) => (
+          <HapticTab
+            {...props}
+            style={[props.style, styles.tabButton]}
+          />
+        ),
+        tabBarShowLabel: true,
+        tabBarLabelStyle: styles.tabLabel,
+        tabBarItemStyle: styles.tabItem,
+      }}>
+<Tabs.Screen
+name="who-likes"
+options={{
+          title: 'Likes',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="heart" color={color} focused={focused} badgeCount={3} />
+          ),
+        }}
+/>
+<Tabs.Screen
+name="chat"
+options={{
+          title: 'Chat',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="chat" color={color} focused={focused} badgeCount={5} />
+          ),
+        }}
+/>
+<Tabs.Screen
+name="explore"
+options={{
+          title: 'Explore',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="home" color={color} focused={focused} isCenter={true} />
+          ),
+        }}
+/>
+<Tabs.Screen
+name="posts"
+options={{
+          title: 'Posts',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="account-group" color={color} focused={focused} />
+          ),
+        }}
+/>
+<Tabs.Screen
+name="more"
+options={{
+          title: 'More',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="dots-horizontal" color={color} focused={focused} isMore={true} />
+          ),
+        }}
+/>
+</Tabs>
+);
+}
+
+const styles = StyleSheet.create({
+tabButton: {
+paddingVertical: 4,
+},
+tabItem: {
+paddingTop: 4,
+},
+tabLabel: {
+fontSize: 11,
+fontWeight: '500',
+marginTop: 2,
+},
+tabIconWrapper: {
+alignItems: 'center',
+justifyContent: 'center',
+width: 40,
+height: 40,
+position: 'relative',
+},
+badge: {
+position: 'absolute',
+top: -2,
+right: -4,
+minWidth: 18,
+height: 18,
+borderRadius: 9,
+backgroundColor: '#EF4444',
+alignItems: 'center',
+justifyContent: 'center',
+paddingHorizontal: 4,
+},
+badgeDot: {
+width: 6,
+height: 6,
+borderRadius: 3,
+backgroundColor: '#FFFFFF',
+},
+centerTabWrapper: {
+alignItems: 'center',
+justifyContent: 'center',
+marginTop: -40,
+},
+centerTabOuter: {
+width: 64,
+height: 64,
+borderRadius: 32,
+backgroundColor: '#F3F4F6',
+alignItems: 'center',
+justifyContent: 'center',
+marginBottom: 8,
+},
+centerTabOuterActive: {
+backgroundColor: '#e36222',
+shadowColor: '#e36222',
+shadowOffset: { width: 0, height: 4 },
+shadowOpacity: 0.4,
+shadowRadius: 8,
+elevation: 8,
+},
+centerTabInner: {
+width: 56,
+height: 56,
+borderRadius: 28,
+backgroundColor: '#F3F4F6',
+alignItems: 'center',
+justifyContent: 'center',
+},
+centerTabInnerActive: {
+backgroundColor: '#e36222',
+},
+moreTabWrapper: {
+alignItems: 'center',
+justifyContent: 'center',
+width: 40,
+height: 40,
+},
+});
