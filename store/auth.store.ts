@@ -260,11 +260,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     try {
+      // Map mobile to phone (database uses 'phone' not 'mobile')
       const { error } = await supabase
         .from('profiles')
         .upsert({
           id: user.id,
-          ...data,
+          first_name: data.first_name,
+          last_name: data.last_name,
+          phone: data.mobile,  // Database column is 'phone'
           updated_at: new Date().toISOString(),
         }, {
           onConflict: 'id',
