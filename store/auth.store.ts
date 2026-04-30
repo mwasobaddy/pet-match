@@ -80,27 +80,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       if (data.user) {
-        // Check if profile AND at least one pet exists - both needed for onboarding complete
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', data.user.id)
-          .single();
-        
-        const { data: pets } = await supabase
-          .from('pets')
-          .select('id')
-          .eq('user_id', data.user.id)
-          .limit(1);
-
-        const onboardingComplete = !!profile && !!pets && pets.length > 0;
-        
+        // CRITICAL: Always reset onboarding status to false, then verify
+        // This ensures cached state doesn't bypass onboarding check
         set({ 
           user: data.user, 
           session: data.session,
-          hasCompletedOnboarding: onboardingComplete,
+          hasCompletedOnboarding: false, // Start fresh!
           loading: false 
         });
+
+        // Now verify - this will set to true ONLY if both profile AND pet exist
+        const isComplete = await get().checkOnboardingStatus();
+        
+        set({ hasCompletedOnboarding: isComplete });
+        
         return { error: null };
       }
 
@@ -130,27 +123,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       if (data.user) {
-        // Check if profile AND at least one pet exists
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', data.user.id)
-          .single();
-        
-        const { data: pets } = await supabase
-          .from('pets')
-          .select('id')
-          .eq('user_id', data.user.id)
-          .limit(1);
-
-        const onboardingComplete = !!profile && !!pets && pets.length > 0;
-
+        // Reset to false first, then verify with database
         set({ 
           user: data.user, 
           session: data.session,
-          hasCompletedOnboarding: onboardingComplete,
+          hasCompletedOnboarding: false, // Reset!
           loading: false 
         });
+
+        const isComplete = await get().checkOnboardingStatus();
+        set({ hasCompletedOnboarding: isComplete });
         return { error: null };
       }
 
@@ -199,12 +181,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       if (data.user) {
+        // Reset then verify with database
         set({ 
           user: data.user, 
           session: data.session,
-          hasCompletedOnboarding: true,
+          hasCompletedOnboarding: false, // Reset!
           loading: false 
         });
+
+        const isComplete = await get().checkOnboardingStatus();
+        set({ hasCompletedOnboarding: isComplete });
         return { error: null };
       }
 
