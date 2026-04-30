@@ -1,12 +1,11 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { StyleSheet, View, Platform, Animated } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { HapticTab } from '@/components/haptic-tab';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useTabBar } from '@/hooks/use-tab-bar';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 // Tab icon component with badge support
 // For Explore tab, we always show it as active (orange background)
@@ -78,24 +77,17 @@ function TabIcon({
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
-  const { animation } = useTabBar();
 
   return (
-    <Animated.View 
-      style={[
-        styles.animatedContainer,
-        {
-          transform: [{ translateY: animation.translateY }],
-          opacity: animation.opacity,
-        }
-      ]}
-    >
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
           backgroundColor: colors.background,
-          borderTopWidth: 0,
+          borderBottomWidth: 0,
+          borderTopWidth: 2,
+          borderWidth: 2,
+          borderColor: '#F59245',
           height: 85,
           paddingBottom: Platform.OS === 'ios' ? 20 : 10,
           paddingTop: 10,
@@ -166,17 +158,10 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
-    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  animatedContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-  },
   tabButton: {
     paddingVertical: 4,
   },
