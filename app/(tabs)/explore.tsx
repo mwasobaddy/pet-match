@@ -1,112 +1,208 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import MatchModal from '@/components/ui/match-modal';
+import SwipeCard, { Pet } from '@/components/ui/swipe-card';
 
-export default function TabTwoScreen() {
+// Mock data - replace with API call
+const MOCK_PETS: Pet[] = [
+  {
+    id: '1',
+    name: 'Buddy',
+    type: 'Dog',
+    breed: 'Golden Retriever',
+    age: 3,
+    distance: '2 km',
+    image: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=800',
+    owner: 'Sarah',
+  },
+  {
+    id: '2',
+    name: 'Luna',
+    type: 'Cat',
+    breed: 'Siamese',
+    age: 2,
+    distance: '5 km',
+    image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800',
+    owner: 'Mike',
+  },
+  {
+    id: '3',
+    name: 'Max',
+    type: 'Dog',
+    breed: 'German Shepherd',
+    age: 4,
+    distance: '3 km',
+    image: 'https://images.unsplash.com/photo-1589941013453-ec89f33b5e95?w=800',
+    owner: 'Emma',
+  },
+  {
+    id: '4',
+    name: 'Bella',
+    type: 'Dog',
+    breed: 'Labrador',
+    age: 2,
+    distance: '1 km',
+    image: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800',
+    owner: 'James',
+  },
+  {
+    id: '5',
+    name: 'Oliver',
+    type: 'Cat',
+    breed: 'Persian',
+    age: 1,
+    distance: '4 km',
+    image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=800',
+    owner: 'Lisa',
+  },
+];
+
+export default function ExploreScreen() {
+ const [pets, setPets] = useState<Pet[]>(MOCK_PETS);
+ const [lastDirection, setLastDirection] = useState<string | null>(null);
+ const [matchModalVisible, setMatchModalVisible] = useState(false);
+ const [matchedPet, setMatchedPet] = useState<Pet | null>(null);
+
+ const handleSwipe = useCallback((direction: 'left' | 'right' | 'up', petId: string) => {
+  // Remove swiped pet from stack
+  setPets((prev) => prev.filter((pet) => pet.id !== petId));
+  
+  // Store last swipe direction for feedback
+  if (direction === 'right') setLastDirection('Liked!');
+  else if (direction === 'left') setLastDirection('Passed');
+  else if (direction === 'up') setLastDirection('Super Liked!');
+
+  // TODO: Send swipe to backend API
+  // For demo: randomly simulate a match when liking (30% chance)
+  if ((direction === 'right' || direction === 'up') && Math.random() < 0.3) {
+   const pet = MOCK_PETS.find(p => p.id === petId);
+   if (pet) {
+    setMatchedPet(pet);
+    setMatchModalVisible(true);
+   }
+  }
+  
+  console.log(`Swiped ${direction} on pet ${petId}`);
+ }, []);
+
+  const handleUndo = useCallback(() => {
+    // For simplicity, just reload mock data
+    // In production, you'd implement proper undo with API
+    setPets(MOCK_PETS);
+    setLastDirection(null);
+  }, []);
+
+  const renderCards = () => {
+    if (pets.length === 0) {
+      return (
+        <Animated.View 
+          entering={FadeIn} 
+          exiting={FadeOut}
+          className="flex-1 justify-center items-center px-8"
+        >
+          <MaterialCommunityIcons name="paw" size={80} color="#F59245" />
+          <Text className="text-2xl font-bold text-gray-800 mt-4 text-center">
+            No more pets nearby
+          </Text>
+          <Text className="text-gray-500 mt-2 text-center">
+            Check back later for more furry friends!
+          </Text>
+        </Animated.View>
+      );
+    }
+
+    return pets.slice(0, 3).reverse().map((pet, index) => (
+      <SwipeCard
+        key={pet.id}
+        pet={pet}
+        onSwipe={(direction) => handleSwipe(direction, pet.id)}
+        isFirst={index === pets.slice(0, 3).length - 1}
+      />
+    ));
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
-  );
-}
+    <GestureHandlerRootView className="flex-1">
+      <SafeAreaView className="flex-1 bg-gray-100">
+        {/* Header */}
+        <View className="px-4 py-3 flex-row items-center justify-between">
+          <Text className="text-2xl font-bold text-[#F59245]">
+            Explore
+          </Text>
+          <View className="flex-row gap-3">
+<Pressable 
+ onPress={handleUndo}
+ className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+ >
+ <MaterialCommunityIcons name="undo" size={20} color="#F59245" />
+ </Pressable>
+ <Pressable 
+ onPress={() => router.push('/preferences/')}
+ className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+ >
+ <MaterialCommunityIcons name="tune-variant" size={20} color="#F59245" />
+ </Pressable>
+          </View>
+        </View>
 
-const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
-  },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-});
+        {/* Last action feedback */}
+        {lastDirection && (
+          <Animated.View 
+            entering={FadeIn} 
+            exiting={FadeOut}
+            className="mx-4 mb-2"
+          >
+            <Text className="text-center text-gray-600 font-medium">
+              {lastDirection}
+            </Text>
+          </Animated.View>
+        )}
+
+        {/* Cards Stack */}
+        <View className="flex-1 justify-center items-center">
+          {renderCards()}
+        </View>
+
+{/* Action Buttons */}
+  <View className="px-8 pb-6 flex-row justify-center items-center gap-6">
+  {/* Reject (Left) */}
+  <Pressable
+   onPress={() => pets[0] && handleSwipe('left', pets[0].id)}
+   className="w-14 h-14 bg-white rounded-full justify-center items-center shadow-lg border-2 border-red-100"
+  >
+   <MaterialCommunityIcons name="close" size={28} color="#EF4444" />
+  </Pressable>
+
+  {/* Super Like (Up) */}
+  <Pressable
+   onPress={() => pets[0] && handleSwipe('up', pets[0].id)}
+   className="w-12 h-12 bg-white rounded-full justify-center items-center shadow-lg border-2 border-blue-100"
+  >
+   <MaterialCommunityIcons name="star" size={24} color="#3B82F6" />
+  </Pressable>
+
+  {/* Like (Right) */}
+  <Pressable
+   onPress={() => pets[0] && handleSwipe('right', pets[0].id)}
+   className="w-14 h-14 bg-white rounded-full justify-center items-center shadow-lg border-2 border-green-100"
+  >
+   <MaterialCommunityIcons name="heart" size={28} color="#22C55E" />
+  </Pressable>
+  </View>
+
+  {/* Match Modal */}
+  <MatchModal
+   visible={matchModalVisible}
+   matchedPet={matchedPet}
+   onClose={() => setMatchModalVisible(false)}
+  />
+ </SafeAreaView>
+</GestureHandlerRootView>
+ );
+}
