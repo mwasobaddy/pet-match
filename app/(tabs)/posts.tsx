@@ -1,5 +1,6 @@
 import ContentCreation from '@/components/content-creation';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -387,7 +388,7 @@ export default function MessageWall() {
           className="flex-row items-center mr-6"
           onPress={() => {
             setSelectedPost(item);
-            setShowComments(true);
+            router.push(`/comments?postId=${item.id}`);
           }}
         >
           <Ionicons name="chatbubble-outline" size={22} color="#666" />
