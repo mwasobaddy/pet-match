@@ -416,9 +416,10 @@ export default function MessageWall() {
     <Modal
       visible={showComments}
       animationType="slide"
+      transparent={false}
       onRequestClose={() => setShowComments(false)}
     >
-      <SafeAreaView className="flex-1 bg-white">
+      <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
         <View className="flex-row items-center px-4 py-3 border-b border-gray-200">
           <TouchableOpacity onPress={() => setShowComments(false)} className="p-2 -ml-2">
             <Ionicons name="close" size={24} color="#333" />
@@ -480,7 +481,7 @@ export default function MessageWall() {
 
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={90}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
         >
           <View className="flex-row items-center px-4 py-3 border-t border-gray-200 bg-white">
             <TextInput
