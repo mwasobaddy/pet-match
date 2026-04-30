@@ -77,17 +77,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       if (data.user) {
-        // Check if profile exists, if not, onboarding not complete
+        // Check if profile AND at least one pet exists - both needed for onboarding complete
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', data.user.id)
           .single();
+        
+        const { data: pets } = await supabase
+          .from('pets')
+          .select('id')
+          .eq('user_id', data.user.id)
+          .limit(1);
 
+        const onboardingComplete = !!profile && !!pets && pets.length > 0;
+        
         set({ 
           user: data.user, 
           session: data.session,
-          hasCompletedOnboarding: !!profile,
+          hasCompletedOnboarding: onboardingComplete,
           loading: false 
         });
         return { error: null };
@@ -119,10 +127,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       if (data.user) {
+        // Check if profile AND at least one pet exists
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .single();
+        
+        const { data: pets } = await supabase
+          .from('pets')
+          .select('id')
+          .eq('user_id', data.user.id)
+          .limit(1);
+
+        const onboardingComplete = !!profile && !!pets && pets.length > 0;
+
         set({ 
           user: data.user, 
           session: data.session,
-          hasCompletedOnboarding: true,
+          hasCompletedOnboarding: onboardingComplete,
           loading: false 
         });
         return { error: null };
@@ -283,21 +306,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { error } = await supabase
         .from('pets')
         .insert({
-          owner_id: user.id,
+          user_id: user.id,  // matches database schema
           name: data.name,
           type: data.type,
-          age: data.age,
+          age: parseInt(data.age) || 1,
           gender: data.gender,
           breed: data.breed,
           personality_tags: data.tags,
           description: data.description,
-          images: data.images,
+          photos: data.images,  // matches database schema
         });
 
       if (error) {
         console.error('Pet save error:', error);
         return { error };
       }
+
+      // Mark onboarding as complete after saving pet
+      set({ hasCompletedOnboarding: true });
 
       return { error: null };
     } catch (error) {
@@ -312,19 +338,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { data: { session } } = await supabase.auth.getSession();
       
       if (session?.user) {
-        // Check onboarding status
+        // Check onboarding status - needs BOTH profile AND at least one pet
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', session.user.id)
           .single();
 
+        const { data: pets } = await supabase
+          .from('pets')
+          .select('id')
+          .eq('user_id', session.user.id)
+          .limit(1);
+
         const onboardingDone = await AsyncStorage.getItem('onboarding_done');
+        const hasPet = pets && pets.length > 0;
         
         set({
           user: session.user,
           session,
-          hasCompletedOnboarding: !!onboardingDone || !!profile,
+          hasCompletedOnboarding: !!onboardingDone || (!!profile && hasPet),
           isHydrated: true,
         });
 

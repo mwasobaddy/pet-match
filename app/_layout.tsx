@@ -27,7 +27,7 @@ export default function RootLayout() {
 return (
   <QueryClientProvider client={queryClient}>
   <TabBarProvider>
-    <Stack>
+    <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'slide_from_right' }} />
@@ -43,6 +43,7 @@ return (
         {/* <Stack.Screen name="(tabs)/more" options={{ headerShown: false, presentation: 'modal' }} /> */}
         <Stack.Screen name="help" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="preferences/index" options={{ headerShown: false, animation: 'slide_from_right' }} />
+        <Stack.Screen name="comments" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
 <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
   </Stack>
   <NavigationGuard />
