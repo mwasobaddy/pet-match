@@ -1,10 +1,18 @@
 // import { useAuthStore } from "@/store/auth.store";
 // import AsyncStorage from "@react-native-async-storage/async-storage";
 // import * as SecureStore from "expo-secure-store";
-// import { useEffect } from "react";
+import { router } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 export default function IndexScreen() {
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            router.replace("/(tabs)/explore");
+        }, 500);
+        return () => clearTimeout(timer);
+    }, []);
+
     // const set = useAuthStore((s) => s);
 
     // useEffect(() => {
@@ -39,7 +47,7 @@ export default function IndexScreen() {
                 alignItems: "center",
             }}
         >
-            <ActivityIndicator color="#000" size="large" />
+            <ActivityIndicator color="#F59245" size="large" />
         </View>
     );
 }

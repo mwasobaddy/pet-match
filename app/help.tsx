@@ -75,7 +75,7 @@ export default function HelpScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
       {/* Header */}
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-200">
         <TouchableOpacity onPress={() => router.back()}>
@@ -187,18 +187,17 @@ export default function HelpScreen() {
       <Modal
         visible={showContactModal}
         animationType="slide"
-        transparent
+        presentationStyle="pageSheet"
         onRequestClose={() => setShowContactModal(false)}
       >
-        <View className="flex-1 bg-white">
-          <SafeAreaView className="flex-1">
-            <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-200">
-              <TouchableOpacity onPress={() => setShowContactModal(false)}>
-                <Ionicons name="close" size={24} color="#333" />
-              </TouchableOpacity>
-              <Text className="text-lg font-bold text-gray-800">Contact Support</Text>
-              <View style={{ width: 40 }} />
-            </View>
+        <SafeAreaView className="flex-1 bg-white" edges={['top']}>
+          <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-200">
+            <TouchableOpacity onPress={() => setShowContactModal(false)}>
+              <Ionicons name="close" size={24} color="#333" />
+            </TouchableOpacity>
+            <Text className="text-lg font-bold text-gray-800">Contact Support</Text>
+            <View style={{ width: 40 }} />
+          </View>
 
             <View className="flex-1 p-4">
               <Text className="text-gray-600 mb-4">
@@ -224,8 +223,7 @@ export default function HelpScreen() {
               </TouchableOpacity>
             </View>
           </SafeAreaView>
-        </View>
-      </Modal>
-    </SafeAreaView>
-  );
-}
+        </Modal>
+      </SafeAreaView>
+    );
+  }

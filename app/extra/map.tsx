@@ -193,7 +193,15 @@ export default function MapScreen() {
       {/* Header */}
       <View className="px-4 py-3 border-b border-gray-200">
         <View className="flex-row items-center justify-between">
-          <Text className="text-xl font-bold text-gray-800">Map Exploration</Text>
+          <View className="flex-row items-center">
+            <TouchableOpacity 
+              onPress={() => router.back()}
+              className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center mr-2"
+            >
+              <Ionicons name="arrow-back" size={20} color="#333" />
+            </TouchableOpacity>
+            <Text className="text-xl font-bold text-gray-800">Map Exploration</Text>
+          </View>
           <TouchableOpacity 
             className="flex-row items-center bg-gray-100 px-3 py-2 rounded-full"
             onPress={() => setShowFilters(true)}
