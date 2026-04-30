@@ -3,9 +3,8 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Alert,
-  Dimensions,
-  FlatList,
   Image,
+  ScrollView,
   Text,
   TouchableOpacity,
   View
@@ -25,9 +24,17 @@ interface LikedPet {
   ownerAge: number;
 }
 
-const { width: screenWidth } = Dimensions.get('window');
+const formatTime = (date: Date) => {
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor(diff / (1000 * 60));
 
-// Mock data - pets who liked the user
+  if (minutes < 60) return `${minutes}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+};
+
 const mockLikes: LikedPet[] = [
   {
     id: '1',
@@ -103,17 +110,6 @@ const mockLikes: LikedPet[] = [
   },
 ];
 
-const formatTime = (date: Date) => {
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  const minutes = Math.floor(diff / (1000 * 60));
-
-  if (minutes < 60) return `${minutes}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
-};
-
 export default function WhoLikesYou() {
   const router = useRouter();
   const [isPremium, setIsPremium] = useState(false);
@@ -152,168 +148,178 @@ export default function WhoLikesYou() {
   };
 
   const handleViewProfile = (pet: LikedPet) => {
-    if (isBlurred) {
+    if (!isPremium && !pet.isPremium) {
       handleUpgrade();
       return;
     }
     router.push('/extra/owner-profile');
   };
 
-  const renderPetCard = ({ item }: { item: LikedPet }) => {
-    const isBlurred = !isPremium && !item.isPremium;
-    
-return (
-  <TouchableOpacity activeOpacity={0.9} onPress={() => handleViewProfile(item)}>
-  <View className="w-1/2 px-2 mb-4">
-        <View className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">
-          {/* Image Container */}
-          <View className="relative">
-            <View className={`${isBlurred ? 'overflow-hidden' : ''}`}>
-              <Image
-                source={{ uri: item.image }}
-                className="w-full h-48"
-                resizeMode="cover"
-              />
-              {isBlurred && (
-                <View className="absolute inset-0 bg-black/60 justify-center items-center">
-                  <Ionicons name="lock-closed" size={32} color="white" />
-                  <Text className="text-white text-sm font-medium mt-2">Premium</Text>
-                </View>
-              )}
+  return (
+    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+      {/* Header */}
+      <View className="bg-white px-4 py-4 border-b border-gray-100">
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center">
+            <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center -ml-2">
+              <Ionicons name="arrow-back" size={20} color="#374151" />
+            </TouchableOpacity>
+            <View className="ml-2">
+              <Text className="text-xl font-bold text-gray-900">Who Likes You</Text>
+              <Text className="text-xs text-gray-500">{likes.length} {likes.length === 1 ? 'pet' : 'pets'} interested</Text>
             </View>
-            
-            {/* Like Time Badge */}
-            <View className="absolute top-2 left-2 bg-black/50 px-2 py-1 rounded-full">
-              <Text className="text-white text-xs">{formatTime(item.likedAt)}</Text>
-            </View>
-
-            {/* Premium Badge */}
-            {item.isPremium && (
-              <View className="absolute top-2 right-2 bg-[#F59245] px-2 py-1 rounded-full flex-row items-center">
-                <MaterialIcons name="star" size={12} color="white" />
-                <Text className="text-white text-xs font-medium ml-1">Premium</Text>
-              </View>
-            )}
           </View>
-
-          {/* Info */}
-          <View className="p-3">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="font-bold text-base text-gray-900">{item.name}</Text>
-                <Text className="text-sm text-gray-500">{item.breed}</Text>
-              </View>
-              <Text className="text-sm text-gray-400">{item.distance}</Text>
-            </View>
-
-            {/* Owner Info */}
-            <View className="flex-row items-center mt-2">
-              <Ionicons 
-                name={item.ownerGender === 'female' ? 'female' : 'male'} 
-                size={14} 
-                color={item.ownerGender === 'female' ? '#ec4899' : '#3b82f6'} 
-              />
-              <Text className="text-xs text-gray-500 ml-1">
-                {item.ownerGender === 'female' ? 'Her owner' : 'His owner'} • {item.ownerAge}
+          <View className="flex-row items-center gap-2">
+            <View className={`px-3 py-1.5 rounded-full ${isPremium ? 'bg-amber-100' : 'bg-gray-100'}`}>
+              <Text className={`text-xs font-semibold ${isPremium ? 'text-amber-600' : 'text-gray-500'}`}>
+                {isPremium ? 'Premium' : 'Free Plan'}
               </Text>
             </View>
-
-            {/* Action Buttons */}
-            <View className="flex-row mt-3 justify-between">
-              <TouchableOpacity
-                className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center"
-                onPress={() => handlePass(item.id)}
-              >
-                <Ionicons name="close" size={22} color="#666" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={`w-10 h-10 rounded-full ${isBlurred ? 'bg-gray-200' : 'bg-[#F59245]'} items-center justify-center`}
-                onPress={() => isBlurred ? handleUpgrade() : handleLike(item)}
-                disabled={isBlurred}
-              >
-                <Ionicons 
-                  name="heart" 
-                  size={22} 
-                  color={isBlurred ? '#999' : 'white'} 
-                />
-              </TouchableOpacity>
-            </View>
-
-            {isBlurred && (
-              <TouchableOpacity
-                className="mt-2 bg-gradient-to-r from-[#F59245] to-[#f27130] py-2 rounded-lg items-center"
-                onPress={handleUpgrade}
-              >
-                <Text className="text-white text-sm font-medium">Unlock</Text>
-              </TouchableOpacity>
-            )}
           </View>
         </View>
       </View>
-      </TouchableOpacity>
-    );
-  };
 
-  return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
-      {/* Header */}
-      <View className="px-4 py-4 bg-white border-b border-gray-200">
-        <View className="flex-row items-center justify-between">
-          <TouchableOpacity onPress={() => router.back()} className="mr-3">
-            <Ionicons name="arrow-back" size={24} color="#333" />
-          </TouchableOpacity>
-          <View className="flex-1">
-            <Text className="text-xl font-bold text-gray-900">Who Likes You</Text>
-            <Text className="text-sm text-gray-500">{likes.length} people liked your pet</Text>
+      {/* Stats Banner */}
+      <View className="mx-4 mt-3 bg-white rounded-xl shadow-sm border border-gray-100 p-3">
+        <View className="flex-row justify-around">
+          <View className="items-center">
+            <Text className="text-xl font-bold text-[#F59245]">{likes.length}</Text>
+            <Text className="text-xs text-gray-500">Total Likes</Text>
           </View>
-          <TouchableOpacity 
-            className={`px-3 py-1.5 rounded-full ${isPremium ? 'bg-green-100' : 'bg-[#F59245]'}`}
-            onPress={() => setIsPremium(!isPremium)}
-          >
-            <Text className={`text-sm font-medium ${isPremium ? 'text-green-700' : 'text-white'}`}>
-              {isPremium ? 'Premium' : 'Free'}
-            </Text>
-          </TouchableOpacity>
+          <View className="w-px bg-gray-200" />
+          <View className="items-center">
+            <Text className="text-xl font-bold text-green-500">{likes.filter(l => l.isPremium).length}</Text>
+            <Text className="text-xs text-gray-500">Premium</Text>
+          </View>
+          <View className="w-px bg-gray-200" />
+          <View className="items-center">
+            <Text className="text-xl font-bold text-blue-500">0</Text>
+            <Text className="text-xs text-gray-500">Matches</Text>
+          </View>
         </View>
       </View>
-
-      {/* Demo Notice */}
-      {!isPremium && (
-        <View className="mx-4 mt-3 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex-row items-center">
-          <Ionicons name="information-circle" size={18} color="#f59e0b" />
-          <Text className="text-amber-800 text-sm ml-2 flex-1">
-            Tap profiles to upgrade and see who's interested!
-          </Text>
-        </View>
-      )}
 
       {/* Grid */}
-      <FlatList
-        data={likes}
-        renderItem={renderPetCard}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        contentContainerClassName="p-2"
-        showsVerticalScrollIndicator={false}
-        columnWrapperStyle={{ justifyContent: 'space-between' }}
-        ListEmptyComponent={
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        <View className="flex-row flex-wrap px-2 py-2">
+          {likes.map((pet) => {
+            const isBlurred = !isPremium && !pet.isPremium;
+            return (
+              <TouchableOpacity 
+                key={pet.id} 
+                activeOpacity={0.9} 
+                onPress={() => handleViewProfile(pet)}
+                className="w-1/2 px-2 mb-3"
+              >
+                <View className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100">
+                  {/* Image Container */}
+                  <View className="relative">
+                    <Image
+                      source={{ uri: pet.image }}
+                      className="w-full h-36"
+                      resizeMode="cover"
+                    />
+                    {isBlurred && (
+                      <View className="absolute inset-0 bg-black/70 justify-center items-center">
+                        <View className="bg-white/20 w-12 h-12 rounded-full items-center justify-center mb-1">
+                          <Ionicons name="lock-closed" size={20} color="white" />
+                        </View>
+                        <Text className="text-white text-xs font-medium">Unlock</Text>
+                      </View>
+                    )}
+                    
+                    {/* Like Time Badge */}
+                    <View className="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded-full">
+                      <Text className="text-white text-[10px] font-medium">{formatTime(pet.likedAt)}</Text>
+                    </View>
+
+                    {/* Premium Badge */}
+                    {pet.isPremium && (
+                      <View className="absolute top-2 right-2 bg-amber-400 px-2 py-0.5 rounded-full flex-row items-center">
+                        <MaterialIcons name="star" size={10} color="white" />
+                        <Text className="text-white text-[10px] font-medium ml-0.5">VIP</Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Info */}
+                  <View className="p-2.5">
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-1">
+                        <Text className="font-semibold text-sm text-gray-900" numberOfLines={1}>{pet.name}</Text>
+                        <Text className="text-xs text-gray-500">{pet.breed}</Text>
+                      </View>
+                      <Text className="text-xs text-gray-400 ml-1">{pet.distance}</Text>
+                    </View>
+
+                    {/* Owner Info */}
+                    <View className="flex-row items-center mt-1.5">
+                      <View className={`w-5 h-5 rounded-full items-center justify-center ${pet.ownerGender === 'female' ? 'bg-pink-100' : 'bg-blue-100'}`}>
+                        <Ionicons 
+                          name={pet.ownerGender === 'female' ? 'female' : 'male'} 
+                          size={10} 
+                          color={pet.ownerGender === 'female' ? '#ec4899' : '#3b82f6'} 
+                        />
+                      </View>
+                      <Text className="text-[10px] text-gray-400 ml-1">
+                        {pet.ownerGender === 'female' ? 'Her' : 'His'} owner • {pet.ownerAge}
+                      </Text>
+                    </View>
+
+                    {/* Action Buttons */}
+                    {!isBlurred && (
+                      <View className="flex-row mt-2 justify-between">
+                        <TouchableOpacity
+                          className="w-8 h-8 rounded-full bg-gray-100 items-center justify-center"
+                          onPress={() => handlePass(pet.id)}
+                        >
+                          <Ionicons name="close" size={16} color="#6b7280" />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          className="w-8 h-8 rounded-full bg-[#F59245] items-center justify-center"
+                          onPress={() => handleLike(pet)}
+                        >
+                          <Ionicons name="heart" size={16} color="white" />
+                        </TouchableOpacity>
+                      </View>
+                    )}
+
+                    {isBlurred && (
+                      <TouchableOpacity
+                        className="mt-2 bg-gray-100 py-1.5 rounded-lg items-center"
+                        onPress={handleUpgrade}
+                      >
+                        <Text className="text-xs font-medium text-gray-600">Unlock</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        
+        {/* Empty State */}
+        {likes.length === 0 && (
           <View className="items-center justify-center py-20">
-            <Ionicons name="heart-outline" size={64} color="#ddd" />
-            <Text className="text-gray-500 mt-4">No likes yet</Text>
+            <Ionicons name="heart-outline" size={64} color="#d1d5db" />
+            <Text className="text-gray-500 mt-4 font-medium">No likes yet</Text>
             <Text className="text-sm text-gray-400 mt-1">Keep swiping to get likes!</Text>
           </View>
-        }
-      />
+        )}
+        
+        <View className="h-20" />
+      </ScrollView>
 
       {/* Upgrade Banner */}
       {!isPremium && likes.length > 0 && (
-        <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3">
+        <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 pb-4">
           <TouchableOpacity
             className="bg-gradient-to-r from-[#F59245] to-[#f27130] py-3 rounded-xl items-center"
             onPress={handleUpgrade}
           >
-            <Text className="text-white font-bold">See All Who Liked You</Text>
-            <Text className="text-white/80 text-xs mt-0.5">Unlock Premium for $9.99/mo</Text>
+            <Text className="text-white font-semibold">See All Who Liked You</Text>
+            <Text className="text-white/70 text-xs mt-0.5">Unlock Premium for $9.99/mo</Text>
           </TouchableOpacity>
         </View>
       )}
