@@ -58,7 +58,6 @@ return (
 function NavigationGuard() {
   const { hydrate, isHydrated, user, hasCompletedOnboarding, checkOnboardingStatus } = useAuthStore();
   const [ready, setReady] = useState(false);
-  const [navigated, setNavigated] = useState(false);
 
   useEffect(() => {
     hydrate().then(() => {
@@ -66,30 +65,26 @@ function NavigationGuard() {
     });
   }, []);
 
+  // This effect runs whenever user changes (login/logout)
   useEffect(() => {
-    // Only navigate once when fully ready
-    if (!ready || !isHydrated || navigated) return;
+    // Wait for hydration and have a user
+    if (!ready || !isHydrated) return;
 
-    // If not logged in, go to welcome
+    // If no user, go to welcome
     if (!user) {
-      setNavigated(true);
-      setTimeout(() => router.replace('/welcome'), 100);
+      router.replace('/welcome');
       return;
     }
 
-    // CRITICAL: Always check database for onboarding status
-    // This ensures users can't skip onboarding even if cached state is wrong
+    // User exists - always check database for onboarding status
     checkOnboardingStatus().then((onboardingComplete) => {
       const route = !onboardingComplete
         ? "/onboarding/name"
         : "/(tabs)/explore";
 
-      setNavigated(true);
-      setTimeout(() => {
-        router.replace(route as any);
-      }, 100);
+      router.replace(route);
     });
-  }, [ready, isHydrated, user, navigated]);
+  }, [ready, isHydrated, user]); // Run when user changes!
 
   return null;
 }
