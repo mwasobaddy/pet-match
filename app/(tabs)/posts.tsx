@@ -409,15 +409,12 @@ export default function MessageWall() {
     </View>
   );
 
-  // Comments Modal
-  const CommentsModal = () => (
-    <Modal
-      visible={showComments}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={() => setShowComments(false)}
-    >
-      <View className="flex-1 bg-white">
+  // Comments Modal - Using Animated View instead of Modal for stability
+  const CommentsModal = () => {
+    if (!showComments) return null;
+    
+    return (
+      <View className="absolute inset-0 bg-white">
         <SafeAreaView className="flex-1" edges={['top']}>
           <View className="flex-row items-center px-4 py-3 border-b border-gray-200">
             <TouchableOpacity onPress={() => setShowComments(false)} className="p-2 -ml-2">
@@ -501,9 +498,8 @@ export default function MessageWall() {
           </View>
         </SafeAreaView>
       </View>
-    </Modal>
-  );
-  );
+    );
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top']}>
@@ -608,7 +604,11 @@ export default function MessageWall() {
         onSubmit={handleCreatePost}
       />
 
-      <CommentsModal />
+      {showComments && (
+        <View className="absolute inset-0 z-50">
+          <CommentsModal />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
