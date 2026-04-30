@@ -6,9 +6,7 @@ import {
   Dimensions,
   FlatList,
   Image,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -479,11 +477,7 @@ export default function MessageWall() {
           }
         />
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-        >
-          <View className="flex-row items-center px-4 py-3 border-t border-gray-200 bg-white">
+        <View className="flex-row items-center px-4 py-3 border-t border-gray-200 bg-white">
             <TextInput
               value={commentText}
               onChangeText={setCommentText}
@@ -503,7 +497,6 @@ export default function MessageWall() {
               />
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );
