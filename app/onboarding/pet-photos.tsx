@@ -3,7 +3,7 @@ import { View, Text, Pressable, Image, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons/MaterialIcons';
-import { ImagePicker } from 'expo-image-picker';
+import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '@/store/auth.store';
 
 // Placeholder images for demo - in production, user uploads real photos
@@ -65,16 +65,17 @@ export default function PetPhotos() {
   setImages(prev => prev.filter((_, i) => i !== index));
  };
 
- const handleComplete = async () => {
-  setIsSubmitting(true);
-  
-  // For demo: use placeholder if no images
-  const finalImages = images.length > 0 ? images : PLACEHOLDER_IMAGES.slice(0, 1);
+const handleComplete = async () => {
+    setIsSubmitting(true);
+    
+    // For demo: use placeholder if no images
+    const finalImages = images.length > 0 ? images : PLACEHOLDER_IMAGES.slice(0, 1);
 
-  try {
-   // Save pet to Supabase
-   const { savePet } = useAuthStore.getState();
-   const { error } = await savePet({
+    try {
+      // Save pet to Supabase
+      const store = useAuthStore.getState();
+      const { savePet } = store;
+      const { error } = await savePet({
     name: name || '',
     type: type || 'Other',
     age: age || 'Adult',
