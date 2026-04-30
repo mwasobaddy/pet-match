@@ -82,7 +82,7 @@ function NavigationGuard() {
     checkOnboardingStatus().then((onboardingComplete) => {
       const route = !onboardingComplete
         ? "/onboarding/name"
-        : "/(tabs)";
+        : "/(tabs)/explore";
 
       setNavigated(true);
       setTimeout(() => {
