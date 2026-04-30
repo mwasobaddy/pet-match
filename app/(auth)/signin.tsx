@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import { Image, Pressable, Text, View, Alert, ActivityIndicator } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import React, { useState } from "react";
+import { Alert, Image, Pressable, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import Input from "@/components/ui/input";
@@ -31,12 +31,12 @@ export default function SigninScreen() {
       setError(authError.message);
     } else {
       // Check onboarding status and navigate accordingly
-      router.replace("/(tabs)");
+      router.replace("/(tabs)/explore");
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#FFFFFF]">
+    <SafeAreaView className="flex-1 bg-white">
       <View className="flex-1 justify-start px-8">
         <View className="justify-center">
           <View className='flex-row gap-2 items-center my-2 mb-6'>

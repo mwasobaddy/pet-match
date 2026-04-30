@@ -21,7 +21,7 @@ export default function OTPScreen() {
     };
 
     return (
-        <SafeAreaView className="flex-1 bg-[#FFFFFF]">
+        <SafeAreaView className="flex-1 bg-white">
             <View className="flex-1 justify-start px-8">
                 <View className="flex-1 justify-center">
                     <Pressable onPress={() => router.push('/(auth)/forgotpassword')}>

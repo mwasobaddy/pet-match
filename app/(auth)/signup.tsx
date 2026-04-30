@@ -47,7 +47,7 @@ const handleSignUp = async () => {
 };
 
     return (
-        <SafeAreaView className="flex-1 bg-[#FFFFFF]">
+        <SafeAreaView className="flex-1 bg-white">
             <View className="flex-1 justify-start px-8">
                 <View className="justify-center">
                     <View className='flex-row gap-2 items-center my-2 mb-6'>
