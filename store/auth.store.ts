@@ -1,0 +1,364 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { supabase } from '@/lib/supabase';
+import type { User, Session } from '@supabase/supabase-js';
+
+interface AuthState {
+  user: User | null;
+  session: Session | null;
+  hasCompletedOnboarding: boolean;
+  isHydrated: boolean;
+  loading: boolean;
+
+  // Auth actions
+  signUpWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithPhone: (phone: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithOtp: (phone: string) => Promise<{ error: Error | null }>;
+  verifyOtp: (phone: string, token: string) => Promise<{ error: Error | null }>;
+  signOut: () => Promise<void>;
+  
+  // Profile actions
+  setOnboardingCompleted: () => Promise<void>;
+  updateProfile: (updates: { first_name?: string; last_name?: string; bio?: string; avatar_url?: string }) => Promise<void>;
+  saveProfile: (data: { first_name?: string; last_name?: string; mobile?: string }) => Promise<{ error: Error | null }>;
+  savePet: (data: { name: string; type: string; age: string; gender: string; breed: string; tags: string; description: string; images: string[] }) => Promise<{ error: Error | null }>;
+  
+  // Session management
+  hydrate: () => Promise<void>;
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  user: null,
+  session: null,
+  hasCompletedOnboarding: false,
+  isHydrated: false,
+  loading: false,
+
+  // Email Sign Up
+  signUpWithEmail: async (email, password) => {
+    set({ loading: true });
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: 'petmatch://',
+        },
+      });
+
+      if (error) {
+        set({ loading: false });
+        return { error };
+      }
+
+      // Don't set user - they need to verify email first
+      // Clear any existing session data
+      set({ loading: false });
+      return { error: null };
+    } catch (error) {
+      set({ loading: false });
+      return { error: error as Error };
+    }
+  },
+
+  // Email Sign In
+  signInWithEmail: async (email, password) => {
+    set({ loading: true });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        set({ loading: false });
+        return { error };
+      }
+
+      if (data.user) {
+        // Check if profile exists, if not, onboarding not complete
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .single();
+
+        set({ 
+          user: data.user, 
+          session: data.session,
+          hasCompletedOnboarding: !!profile,
+          loading: false 
+        });
+        return { error: null };
+      }
+
+      set({ loading: false });
+      return { error: null };
+    } catch (error) {
+      set({ loading: false });
+      return { error: error as Error };
+    }
+  },
+
+  // Phone Sign In (with password)
+  signInWithPhone: async (phone, password) => {
+    set({ loading: true });
+    try {
+      // Format phone for Supabase (E.164 format)
+      const formattedPhone = phone.startsWith('+') ? phone : `+${phone.replace(/\D/g, '')}`;
+      
+      const { data, error } = await supabase.auth.signInWithPassword({
+        phone: formattedPhone,
+        password,
+      });
+
+      if (error) {
+        set({ loading: false });
+        return { error };
+      }
+
+      if (data.user) {
+        set({ 
+          user: data.user, 
+          session: data.session,
+          hasCompletedOnboarding: true,
+          loading: false 
+        });
+        return { error: null };
+      }
+
+      set({ loading: false });
+      return { error: null };
+    } catch (error) {
+      set({ loading: false });
+      return { error: error as Error };
+    }
+  },
+
+  // Send OTP to phone
+  signInWithOtp: async (phone) => {
+    set({ loading: true });
+    try {
+      // Format phone for Supabase (E.164 format)
+      const formattedPhone = phone.startsWith('+') ? phone : `+${phone.replace(/\D/g, '')}`;
+      
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: formattedPhone,
+      });
+
+      set({ loading: false });
+      return { error };
+    } catch (error) {
+      set({ loading: false });
+      return { error: error as Error };
+    }
+  },
+
+  // Verify OTP
+  verifyOtp: async (phone, token) => {
+    set({ loading: true });
+    try {
+      const formattedPhone = phone.startsWith('+') ? phone : `+${phone.replace(/\D/g, '')}`;
+      
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone: formattedPhone,
+        token,
+        type: 'sms',
+      });
+
+      if (error) {
+        set({ loading: false });
+        return { error };
+      }
+
+      if (data.user) {
+        set({ 
+          user: data.user, 
+          session: data.session,
+          hasCompletedOnboarding: true,
+          loading: false 
+        });
+        return { error: null };
+      }
+
+      set({ loading: false });
+      return { error: null };
+    } catch (error) {
+      set({ loading: false });
+      return { error: error as Error };
+    }
+  },
+
+  // Sign Out
+  signOut: async () => {
+    set({ loading: true });
+    try {
+      await supabase.auth.signOut();
+      await AsyncStorage.removeItem('onboarding_done');
+      set({ 
+        user: null, 
+        session: null, 
+        hasCompletedOnboarding: false, 
+        isHydrated: true,
+        loading: false 
+      });
+    } catch (error) {
+      set({ loading: false });
+      console.error('Sign out error:', error);
+    }
+  },
+
+  // Mark onboarding as complete
+  setOnboardingCompleted: async () => {
+    const { user } = get();
+    if (!user) return;
+
+    await AsyncStorage.setItem('onboarding_done', 'true');
+    set({ hasCompletedOnboarding: true });
+  },
+
+  // Update user profile
+  updateProfile: async (updates) => {
+    const { user } = get();
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', user.id);
+
+      if (error) {
+        console.error('Profile update error:', error);
+      }
+    } catch (error) {
+      console.error('Profile update error:', error);
+    }
+  },
+
+  // Save profile data during onboarding
+  saveProfile: async (data) => {
+    const { user } = get();
+    if (!user) {
+      return { error: new Error('No user logged in') };
+    }
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({
+          id: user.id,
+          ...data,
+          updated_at: new Date().toISOString(),
+        }, {
+          onConflict: 'id',
+        });
+
+      if (error) {
+        console.error('Profile save error:', error);
+        return { error };
+      }
+
+      return { error: null };
+    } catch (error) {
+      console.error('Profile save error:', error);
+      return { error: error as Error };
+    }
+  },
+
+  // Save pet data during onboarding
+  savePet: async (data) => {
+    const { user } = get();
+    if (!user) {
+      return { error: new Error('No user logged in') };
+    }
+
+    try {
+      // For images, in production you'd upload to Supabase Storage first
+      // Here we'll just store the URLs as a JSON array
+      const { error } = await supabase
+        .from('pets')
+        .insert({
+          owner_id: user.id,
+          name: data.name,
+          type: data.type,
+          age: data.age,
+          gender: data.gender,
+          breed: data.breed,
+          personality_tags: data.tags,
+          description: data.description,
+          images: data.images,
+        });
+
+      if (error) {
+        console.error('Pet save error:', error);
+        return { error };
+      }
+
+      return { error: null };
+    } catch (error) {
+      console.error('Pet save error:', error);
+      return { error: error as Error };
+    }
+  },
+
+  // Hydrate session on app start
+  hydrate: async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (session?.user) {
+        // Check onboarding status
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single();
+
+        const onboardingDone = await AsyncStorage.getItem('onboarding_done');
+        
+        set({
+          user: session.user,
+          session,
+          hasCompletedOnboarding: !!onboardingDone || !!profile,
+          isHydrated: true,
+        });
+
+        // Set up auth state listener
+        supabase.auth.onAuthStateChange((_event, session) => {
+          if (session?.user) {
+            set({ user: session.user, session });
+          } else {
+            set({ user: null, session: null, hasCompletedOnboarding: false });
+          }
+        });
+      } else {
+        set({ isHydrated: true });
+      }
+    } catch (error) {
+      console.error('Hydration error:', error);
+      set({ isHydrated: true });
+    }
+  },
+}));
+
+// Export for use in other files
+export const { 
+  signUpWithEmail, 
+  signInWithEmail, 
+  signInWithPhone,
+  signInWithOtp,
+  verifyOtp,
+  signOut, 
+  setOnboardingCompleted,
+  updateProfile,
+  saveProfile,
+  savePet,
+  hydrate 
+} = useAuthStore.getState();
+
+export default useAuthStore;
