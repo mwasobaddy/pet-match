@@ -1,6 +1,6 @@
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Dimensions,
   FlatList,
@@ -12,7 +12,8 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBar } from '@/hooks/use-tab-bar';
 
 // Types
 interface Message {
@@ -117,12 +118,23 @@ const stickers = ['🐾', '🐕', '🐈', '🦜', '🐰', '❤️', '🎉', '�
 
 export default function ChatList() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { hideTabBar, showTabBar } = useTabBar();
   const [chats, setChats] = useState<Chat[]>(mockChats);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messageText, setMessageText] = useState('');
   const [showStickers, setShowStickers] = useState(false);
   const [showMediaOptions, setShowMediaOptions] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+
+  // Hide/show tab bar when chat is selected
+  useEffect(() => {
+    if (selectedChat) {
+      hideTabBar();
+    } else {
+      showTabBar();
+    }
+  }, [selectedChat]);
 
   const formatTime = (date: Date) => {
     const now = new Date();
