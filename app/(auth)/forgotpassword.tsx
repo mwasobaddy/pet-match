@@ -18,8 +18,24 @@ export default function ForgotPasswordScreen() {
 
     const [loading, setLoading] = useState(false);
 
-    const isValid =
-        email.trim().length > 0;
+    const [sent, setSent] = useState(false);
+
+    const isValid = email.trim().length > 0;
+
+    const handleSendOTP = async () => {
+        if (!isValid) return;
+        
+        setLoading(true);
+        
+        // Simulate API call - replace with actual backend call
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        setLoading(false);
+        setSent(true);
+        
+        // Navigate to OTP screen with email param
+        router.push(`/(auth)/otp?email=${encodeURIComponent(email)}`);
+    };
 
     return (
         <SafeAreaView className="flex-1 bg-white">
@@ -69,13 +85,11 @@ export default function ForgotPasswordScreen() {
 
                 <View className="my-4">
                     <Button
-                        icon={<MaterialCommunityIcons name="shield-refresh" size={16} color="white" />}
-                        label="Reset Password"
+                        icon={<MaterialCommunityIcons name="email-send" size={16} color="white" />}
+                        label={loading ? "" : "Send OTP"}
                         loading={loading}
                         disabled={!isValid}
-                        onPress={() => {
-                            // Handle Sign In
-                        }}
+                        onPress={handleSendOTP}
                     />
                 </View>
             </View>
