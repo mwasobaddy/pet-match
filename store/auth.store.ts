@@ -10,6 +10,9 @@ interface AuthState {
   isHydrated: boolean;
   loading: boolean;
 
+  // NEW: Check onboarding status directly from database
+  checkOnboardingStatus: () => Promise<boolean>;
+
   // Auth actions
   signUpWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -332,13 +335,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  // Hydrate session on app start
+// Hydrate session on app start
   hydrate: async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (session?.user) {
-        // Check onboarding status - needs BOTH profile AND at least one pet
+        // Check onboarding status
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
@@ -375,6 +378,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (error) {
       console.error('Hydration error:', error);
       set({ isHydrated: true });
+    }
+  },
+
+  // ALWAYS check from database - use this for critical redirects
+  checkOnboardingStatus: async () => {
+    const { user } = get();
+    if (!user) return false;
+
+    try {
+      // Check profile exists
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .single();
+
+      // Check at least one pet exists
+      const { data: pets } = await supabase
+        .from('pets')
+        .select('id')
+        .eq('user_id', user.id)
+        .limit(1);
+
+      // Onboarding is complete ONLY if both profile AND pet exist
+      const isComplete = !!profile && !!pets && pets.length > 0;
+      
+      // Update state
+      set({ hasCompletedOnboarding: isComplete });
+      
+      return isComplete;
+    } catch (error) {
+      console.error('Error checking onboarding:', error);
+      return false;
     }
   },
 }));

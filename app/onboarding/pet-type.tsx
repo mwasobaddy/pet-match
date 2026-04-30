@@ -37,6 +37,17 @@ export default function PetType() {
           Select the type that best describes your furry friend
         </Text>
 
+        {/* Skip Button */}
+        <Pressable 
+          className="self-end mb-4"
+          onPress={() => {
+            useAuthStore.getState().setOnboardingCompleted();
+            router.replace('/(tabs)');
+          }}
+        >
+          <Text className="text-gray-400 text-sm">Skip for now</Text>
+        </Pressable>
+
 {/* Pet Types Grid */}
  <View className="flex-row flex-wrap gap-3 justify-center">
  {PET_TYPES.map((type) => {

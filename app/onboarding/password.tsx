@@ -43,10 +43,7 @@ export default function OnboardingPasswordScreen() {
         console.error('Error saving profile:', error);
       }
       
-      // Mark onboarding as completed
-      await useAuthStore.getState().setOnboardingCompleted();
-      
-      // Navigate to pet profile creation
+      // Navigate to pet onboarding - DO NOT mark complete yet!
       router.replace('/onboarding/pet-type');
     } catch (error) {
       console.error('Error completing onboarding:', error);

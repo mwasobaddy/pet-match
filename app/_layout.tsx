@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuthStore } from '@/store/auth.store';
 import { TabBarProvider } from '@/hooks/use-tab-bar';
+import { ToastProvider } from '@/components/toast-provider';
 import React, { useEffect, useState } from 'react';
 
 export const unstable_settings = {
@@ -27,6 +28,7 @@ export default function RootLayout() {
 return (
   <QueryClientProvider client={queryClient}>
   <TabBarProvider>
+    <ToastProvider>
     <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'slide_from_right' }} />
@@ -47,13 +49,14 @@ return (
 <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
   </Stack>
   <NavigationGuard />
+  </ToastProvider>
   </TabBarProvider>
   </QueryClientProvider>
   );
 }
 
 function NavigationGuard() {
-  const { hydrate, isHydrated, user, hasCompletedOnboarding } = useAuthStore();
+  const { hydrate, isHydrated, user, hasCompletedOnboarding, checkOnboardingStatus } = useAuthStore();
   const [ready, setReady] = useState(false);
   const [navigated, setNavigated] = useState(false);
 
@@ -67,18 +70,26 @@ function NavigationGuard() {
     // Only navigate once when fully ready
     if (!ready || !isHydrated || navigated) return;
 
-    const route = !user
-      ? "/welcome"
-      : !hasCompletedOnboarding
+    // If not logged in, go to welcome
+    if (!user) {
+      setNavigated(true);
+      setTimeout(() => router.replace('/welcome'), 100);
+      return;
+    }
+
+    // CRITICAL: Always check database for onboarding status
+    // This ensures users can't skip onboarding even if cached state is wrong
+    checkOnboardingStatus().then((onboardingComplete) => {
+      const route = !onboardingComplete
         ? "/onboarding/name"
         : "/(tabs)";
 
-    setNavigated(true);
-    // Use setTimeout to ensure navigation happens after mount
-    setTimeout(() => {
-      router.replace(route as any);
-    }, 100);
-  }, [ready, isHydrated, user, hasCompletedOnboarding, navigated]);
+      setNavigated(true);
+      setTimeout(() => {
+        router.replace(route as any);
+      }, 100);
+    });
+  }, [ready, isHydrated, user, navigated]);
 
   return null;
 }
