@@ -64,32 +64,32 @@ const MOCK_PETS: Pet[] = [
 ];
 
 export default function ExploreScreen() {
- const [pets, setPets] = useState<Pet[]>(MOCK_PETS);
- const [lastDirection, setLastDirection] = useState<string | null>(null);
- const [matchModalVisible, setMatchModalVisible] = useState(false);
- const [matchedPet, setMatchedPet] = useState<Pet | null>(null);
+  const [pets, setPets] = useState<Pet[]>(MOCK_PETS);
+  const [lastDirection, setLastDirection] = useState<string | null>(null);
+  const [matchModalVisible, setMatchModalVisible] = useState(false);
+  const [matchedPet, setMatchedPet] = useState<Pet | null>(null);
 
- const handleSwipe = useCallback((direction: 'left' | 'right' | 'up', petId: string) => {
-  // Remove swiped pet from stack
-  setPets((prev) => prev.filter((pet) => pet.id !== petId));
-  
-  // Store last swipe direction for feedback
-  if (direction === 'right') setLastDirection('Liked!');
-  else if (direction === 'left') setLastDirection('Passed');
-  else if (direction === 'up') setLastDirection('Super Liked!');
+  const handleSwipe = useCallback((direction: 'left' | 'right' | 'up', petId: string) => {
+    // Remove swiped pet from stack
+    setPets((prev) => prev.filter((pet) => pet.id !== petId));
 
-  // TODO: Send swipe to backend API
-  // For demo: randomly simulate a match when liking (30% chance)
-  if ((direction === 'right' || direction === 'up') && Math.random() < 0.3) {
-   const pet = MOCK_PETS.find(p => p.id === petId);
-   if (pet) {
-    setMatchedPet(pet);
-    setMatchModalVisible(true);
-   }
-  }
-  
-  console.log(`Swiped ${direction} on pet ${petId}`);
- }, []);
+    // Store last swipe direction for feedback
+    if (direction === 'right') setLastDirection('Liked!');
+    else if (direction === 'left') setLastDirection('Passed');
+    else if (direction === 'up') setLastDirection('Super Liked!');
+
+    // TODO: Send swipe to backend API
+    // For demo: randomly simulate a match when liking (30% chance)
+    if ((direction === 'right' || direction === 'up') && Math.random() < 0.3) {
+      const pet = MOCK_PETS.find(p => p.id === petId);
+      if (pet) {
+        setMatchedPet(pet);
+        setMatchModalVisible(true);
+      }
+    }
+
+    console.log(`Swiped ${direction} on pet ${petId}`);
+  }, []);
 
   const handleUndo = useCallback(() => {
     // For simplicity, just reload mock data
@@ -101,8 +101,8 @@ export default function ExploreScreen() {
   const renderCards = () => {
     if (pets.length === 0) {
       return (
-        <Animated.View 
-          entering={FadeIn} 
+        <Animated.View
+          entering={FadeIn}
           exiting={FadeOut}
           className="flex-1 justify-center items-center px-8"
         >
@@ -129,32 +129,32 @@ export default function ExploreScreen() {
 
   return (
     <GestureHandlerRootView className="flex-1">
-      <SafeAreaView className="flex-1 bg-gray-100">
+      <SafeAreaView className="flex-1 bg-white">
         {/* Header */}
         <View className="px-4 py-3 flex-row items-center justify-between">
           <Text className="text-2xl font-bold text-[#F59245]">
             Explore
           </Text>
           <View className="flex-row gap-3">
-<Pressable 
- onPress={handleUndo}
- className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
- >
- <MaterialCommunityIcons name="undo" size={20} color="#F59245" />
- </Pressable>
- <Pressable 
- onPress={() => router.push('/preferences/')}
- className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
- >
- <MaterialCommunityIcons name="tune-variant" size={20} color="#F59245" />
- </Pressable>
+            <Pressable
+              onPress={handleUndo}
+              className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+            >
+              <MaterialCommunityIcons name="undo" size={20} color="#F59245" />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/preferences')}
+              className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+            >
+              <MaterialCommunityIcons name="tune-variant" size={20} color="#F59245" />
+            </Pressable>
           </View>
         </View>
 
         {/* Last action feedback */}
         {lastDirection && (
-          <Animated.View 
-            entering={FadeIn} 
+          <Animated.View
+            entering={FadeIn}
             exiting={FadeOut}
             className="mx-4 mb-2"
           >
@@ -169,40 +169,40 @@ export default function ExploreScreen() {
           {renderCards()}
         </View>
 
-{/* Action Buttons */}
-  <View className="px-8 pb-6 flex-row justify-center items-center gap-6">
-  {/* Reject (Left) */}
-  <Pressable
-   onPress={() => pets[0] && handleSwipe('left', pets[0].id)}
-   className="w-14 h-14 bg-white rounded-full justify-center items-center shadow-lg border-2 border-red-100"
-  >
-   <MaterialCommunityIcons name="close" size={28} color="#EF4444" />
-  </Pressable>
+        {/* Action Buttons */}
+        <View className="px-8 pb-6 flex-row justify-center items-center gap-6">
+          {/* Reject (Left) */}
+          <Pressable
+            onPress={() => pets[0] && handleSwipe('left', pets[0].id)}
+            className="w-14 h-14 bg-white rounded-full justify-center items-center shadow-lg border-2 border-red-100"
+          >
+            <MaterialCommunityIcons name="close" size={28} color="#EF4444" />
+          </Pressable>
 
-  {/* Super Like (Up) */}
-  <Pressable
-   onPress={() => pets[0] && handleSwipe('up', pets[0].id)}
-   className="w-12 h-12 bg-white rounded-full justify-center items-center shadow-lg border-2 border-blue-100"
-  >
-   <MaterialCommunityIcons name="star" size={24} color="#3B82F6" />
-  </Pressable>
+          {/* Super Like (Up) */}
+          <Pressable
+            onPress={() => pets[0] && handleSwipe('up', pets[0].id)}
+            className="w-12 h-12 bg-white rounded-full justify-center items-center shadow-lg border-2 border-blue-100"
+          >
+            <MaterialCommunityIcons name="star" size={24} color="#3B82F6" />
+          </Pressable>
 
-  {/* Like (Right) */}
-  <Pressable
-   onPress={() => pets[0] && handleSwipe('right', pets[0].id)}
-   className="w-14 h-14 bg-white rounded-full justify-center items-center shadow-lg border-2 border-green-100"
-  >
-   <MaterialCommunityIcons name="heart" size={28} color="#22C55E" />
-  </Pressable>
-  </View>
+          {/* Like (Right) */}
+          <Pressable
+            onPress={() => pets[0] && handleSwipe('right', pets[0].id)}
+            className="w-14 h-14 bg-white rounded-full justify-center items-center shadow-lg border-2 border-green-100"
+          >
+            <MaterialCommunityIcons name="heart" size={28} color="#22C55E" />
+          </Pressable>
+        </View>
 
-  {/* Match Modal */}
-  <MatchModal
-   visible={matchModalVisible}
-   matchedPet={matchedPet}
-   onClose={() => setMatchModalVisible(false)}
-  />
- </SafeAreaView>
-</GestureHandlerRootView>
- );
+        {/* Match Modal */}
+        <MatchModal
+          visible={matchModalVisible}
+          matchedPet={matchedPet}
+          onClose={() => setMatchModalVisible(false)}
+        />
+      </SafeAreaView>
+    </GestureHandlerRootView>
+  );
 }
