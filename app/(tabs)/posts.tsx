@@ -413,11 +413,12 @@ export default function MessageWall() {
   const CommentsModal = () => (
     <Modal
       visible={showComments}
-      animationType="slide"
+      animationType="none"
       transparent={false}
       onRequestClose={() => setShowComments(false)}
     >
-      <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
+    <View className="flex-1 bg-white">
+      <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
         <View className="flex-row items-center px-4 py-3 border-b border-gray-200">
           <TouchableOpacity onPress={() => setShowComments(false)} className="p-2 -ml-2">
             <Ionicons name="close" size={24} color="#333" />
@@ -448,7 +449,6 @@ export default function MessageWall() {
                     </TouchableOpacity>
                   </View>
 
-                  {/* Replies */}
                   {item.replies.length > 0 && (
                     <View className="mt-3 pl-3 border-l-2 border-gray-200">
                       {item.replies.map((reply) => (
@@ -478,26 +478,29 @@ export default function MessageWall() {
         />
 
         <View className="flex-row items-center px-4 py-3 border-t border-gray-200 bg-white">
-            <TextInput
-              value={commentText}
-              onChangeText={setCommentText}
-              placeholder="Add a comment..."
-              className="flex-1 bg-gray-100 rounded-full px-4 py-2 text-gray-800"
-              placeholderTextColor="#999"
+          <TextInput
+            value={commentText}
+            onChangeText={setCommentText}
+            placeholder="Add a comment..."
+            className="flex-1 bg-gray-100 rounded-full px-4 py-2 text-gray-800"
+            placeholderTextColor="#999"
+            blurOnSubmit
+            returnKeyType="send"
+          />
+          <TouchableOpacity
+            className={`ml-2 p-2 rounded-full ${commentText.trim() ? 'bg-[#F59245]' : 'bg-gray-200'}`}
+            onPress={handleComment}
+            disabled={!commentText.trim()}
+          >
+            <Ionicons
+              name="send"
+              size={20}
+              color={commentText.trim() ? 'white' : '#999'}
             />
-            <TouchableOpacity
-              className={`ml-2 p-2 rounded-full ${commentText.trim() ? 'bg-[#F59245]' : 'bg-gray-200'}`}
-              onPress={handleComment}
-              disabled={!commentText.trim()}
-            >
-              <Ionicons
-                name="send"
-                size={20}
-                color={commentText.trim() ? 'white' : '#999'}
-              />
-            </TouchableOpacity>
-          </View>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
+    </View>
     </Modal>
   );
 
