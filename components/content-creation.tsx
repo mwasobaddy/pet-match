@@ -145,25 +145,25 @@ export default function ContentCreation({
 
   const addCustomHashtag = () => {
     if (!hashtagInput.trim()) return;
-    
+
     const formattedTag = hashtagInput.startsWith('#')
       ? hashtagInput
       : `#${hashtagInput}`;
-    
+
     // Check for restricted keywords
     const containsRestricted = restrictedKeywords.some(
       (keyword) => formattedTag.toLowerCase().includes(keyword.toLowerCase())
     );
-    
+
     if (containsRestricted) {
       Alert.alert('Restricted', 'This hashtag contains restricted content');
       return;
     }
-    
+
     if (!hashtags.includes(formattedTag) && hashtags.length < 10) {
       setHashtags([...hashtags, formattedTag]);
     }
-    
+
     setHashtagInput('');
     setShowHashtagSuggestions(false);
   };
@@ -237,8 +237,13 @@ export default function ContentCreation({
   };
 
   return (
-      <SafeAreaView className="flex-1 bg-white">
-    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
+    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
+      <Modal
+        visible={visible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={handleClose}
+      >
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-200">
           <TouchableOpacity onPress={handleClose}>
@@ -257,7 +262,7 @@ export default function ContentCreation({
           {/* Media Section */}
           <View className="px-4 py-3 border-b border-gray-100">
             <Text className="text-sm font-medium text-gray-600 mb-2">Media</Text>
-            
+
             {media.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
                 {media.map((item, index) => (
@@ -335,16 +340,14 @@ export default function ContentCreation({
               {petCategories.map((category) => (
                 <TouchableOpacity
                   key={category.id}
-                  className={`px-4 py-2 rounded-full mr-2 flex-row items-center ${
-                    petCategory === category.id ? 'bg-[#F59245]' : 'bg-gray-100'
-                  }`}
+                  className={`px-4 py-2 rounded-full mr-2 flex-row items-center ${petCategory === category.id ? 'bg-[#F59245]' : 'bg-gray-100'
+                    }`}
                   onPress={() => setPetCategory(category.id)}
                 >
                   <Text className="text-lg mr-1">{category.icon}</Text>
                   <Text
-                    className={`text-sm font-medium ${
-                      petCategory === category.id ? 'text-white' : 'text-gray-600'
-                    }`}
+                    className={`text-sm font-medium ${petCategory === category.id ? 'text-white' : 'text-gray-600'
+                      }`}
                   >
                     {category.label}
                   </Text>
@@ -362,17 +365,15 @@ export default function ContentCreation({
               {contentTags.map((tag) => (
                 <TouchableOpacity
                   key={tag.id}
-                  className={`px-3 py-1.5 rounded-full mr-2 mb-2 ${
-                    selectedTags.includes(tag.id)
+                  className={`px-3 py-1.5 rounded-full mr-2 mb-2 ${selectedTags.includes(tag.id)
                       ? 'bg-[#F59245]'
                       : 'bg-gray-100'
-                  }`}
+                    }`}
                   onPress={() => toggleTag(tag.id)}
                 >
                   <Text
-                    className={`text-xs font-medium ${
-                      selectedTags.includes(tag.id) ? 'text-white' : 'text-gray-600'
-                    }`}
+                    className={`text-xs font-medium ${selectedTags.includes(tag.id) ? 'text-white' : 'text-gray-600'
+                      }`}
                   >
                     {tag.label}
                   </Text>
@@ -386,7 +387,7 @@ export default function ContentCreation({
             <Text className="text-sm font-medium text-gray-600 mb-2">
               Hashtags ({hashtags.length}/10)
             </Text>
-            
+
             {/* Selected hashtags */}
             {hashtags.length > 0 && (
               <View className="flex-row flex-wrap mb-3">
@@ -553,8 +554,8 @@ export default function ContentCreation({
             </View>
           </TouchableOpacity>
         </Modal>
-    </Modal>
-      </SafeAreaView>
+      </Modal>
+    </SafeAreaView>
   );
 }
 

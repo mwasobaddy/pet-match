@@ -1,4 +1,4 @@
-import { MaterialIcons } from '@expo/vector-icons/MaterialIcons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -32,7 +32,7 @@ export default function MatchingPreferencesScreen() {
   const [selectedPetTypes, setSelectedPetTypes] = useState<string[]>(['dog', 'cat']);
   const [maxDistance, setMaxDistance] = useState(50);
   const [showAllPets, setShowAllPets] = useState(true);
-  
+
   // Owner filters (premium features)
   const [ownerAgePreferences, setOwnerAgePreferences] = useState<string[]>([]);
   const [ownerGender, setOwnerGender] = useState('any');
@@ -63,34 +63,32 @@ export default function MatchingPreferencesScreen() {
       ownerAgePreferences: isPremium ? ownerAgePreferences : undefined,
       ownerGender: isPremium ? ownerGender : undefined,
     });
-    
+
     // Navigate back
     router.back();
   };
 
-  const PetTypeBadge = ({ type, selected, onPress, disabled }: { 
-    type: typeof PET_TYPES[0], 
-    selected: boolean, 
+  const PetTypeBadge = ({ type, selected, onPress, disabled }: {
+    type: typeof PET_TYPES[0],
+    selected: boolean,
     onPress: () => void,
     disabled?: boolean
   }) => (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      className={`px-4 py-2 rounded-full border-2 items-center min-w-[80px] ${
-        selected 
-          ? 'border-[#F59245] bg-[#F59245]' 
+      className={`px-4 py-2 rounded-full border-2 items-center min-w-[80px] ${selected
+          ? 'border-[#F59245] bg-[#F59245]'
           : 'border-gray-200 bg-white'
-      } ${disabled ? 'opacity-50' : ''}`}
+        } ${disabled ? 'opacity-50' : ''}`}
     >
-      <MaterialIcons 
-        name={type.icon as any} 
-        size={20} 
-        color={selected ? '#FFFFFF' : '#6B7280'} 
+      <MaterialIcons
+        name={type.icon as any}
+        size={20}
+        color={selected ? '#FFFFFF' : '#6B7280'}
       />
-      <Text className={`text-sm font-medium mt-1 ${
-        selected ? 'text-white' : 'text-gray-600'
-      }`}>
+      <Text className={`text-sm font-medium mt-1 ${selected ? 'text-white' : 'text-gray-600'
+        }`}>
         {type.name}
       </Text>
     </Pressable>
@@ -98,15 +96,15 @@ export default function MatchingPreferencesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View className="flex-row items-center px-4 py-4 bg-white border-b border-gray-200">
-          <Pressable onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
-            <MaterialIcons name="arrow-back" size={24} color="#374151" />
-          </Pressable>
-          <Text className="text-xl font-bold text-gray-800 ml-2">Preferences</Text>
-        </View>
+      {/* Fixed Header */}
+      <View className="flex-row items-center px-4 py-4 bg-white border-b border-gray-200">
+        <Pressable onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
+          <MaterialIcons name="arrow-back" size={24} color="#374151" />
+        </Pressable>
+        <Text className="text-xl font-bold text-gray-800 ml-2">Preferences</Text>
+      </View>
 
+      <ScrollView showsVerticalScrollIndicator={false}>
         {/* Premium Toggle (Demo) */}
         <View className="mx-4 mt-4 bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-2xl border border-amber-200">
           <View className="flex-row items-center justify-between">
@@ -182,15 +180,13 @@ export default function MatchingPreferencesScreen() {
                 <Pressable
                   key={distance}
                   onPress={() => setMaxDistance(distance)}
-                  className={`px-4 py-2 rounded-full border-2 ${
-                    maxDistance === distance
+                  className={`px-4 py-2 rounded-full border-2 ${maxDistance === distance
                       ? 'border-[#F59245] bg-[#F59245]'
                       : 'border-gray-200 bg-white'
-                  }`}
+                    }`}
                 >
-                  <Text className={`font-medium ${
-                    maxDistance === distance ? 'text-white' : 'text-gray-600'
-                  }`}>
+                  <Text className={`font-medium ${maxDistance === distance ? 'text-white' : 'text-gray-600'
+                    }`}>
                     {distance} km
                   </Text>
                 </Pressable>
@@ -218,7 +214,7 @@ export default function MatchingPreferencesScreen() {
               )}
             </View>
           </View>
-          
+
           <View className="bg-white mx-4 rounded-2xl border border-gray-200 overflow-hidden">
             {!isPremium ? (
               <Pressable className="p-6 items-center" onPress={() => router.push('/subscription')}>
@@ -240,20 +236,18 @@ export default function MatchingPreferencesScreen() {
                       <Pressable
                         key={gender.id}
                         onPress={() => setOwnerGender(gender.id)}
-                        className={`flex-1 py-3 rounded-xl items-center border-2 flex-row gap-2 ${
-                          ownerGender === gender.id
+                        className={`flex-1 py-3 rounded-xl items-center border-2 flex-row gap-2 ${ownerGender === gender.id
                             ? 'border-[#F59245] bg-[#F59245]/5'
                             : 'border-gray-200'
-                        }`}
+                          }`}
                       >
-                        <MaterialIcons 
-                          name={gender.icon as any} 
-                          size={20} 
-                          color={ownerGender === gender.id ? '#F59245' : '#9CA3AF'} 
+                        <MaterialIcons
+                          name={gender.icon as any}
+                          size={20}
+                          color={ownerGender === gender.id ? '#F59245' : '#9CA3AF'}
                         />
-                        <Text className={`font-medium ${
-                          ownerGender === gender.id ? 'text-[#F59245]' : 'text-gray-600'
-                        }`}>
+                        <Text className={`font-medium ${ownerGender === gender.id ? 'text-[#F59245]' : 'text-gray-600'
+                          }`}>
                           {gender.name}
                         </Text>
                       </Pressable>
@@ -271,15 +265,13 @@ export default function MatchingPreferencesScreen() {
                         <Pressable
                           key={age}
                           onPress={() => toggleAgePreference(age)}
-                          className={`px-4 py-2 rounded-full border-2 ${
-                            selected
+                          className={`px-4 py-2 rounded-full border-2 ${selected
                               ? 'border-[#F59245] bg-[#F59245]'
                               : 'border-gray-200 bg-white'
-                          }`}
+                            }`}
                         >
-                          <Text className={`font-medium ${
-                            selected ? 'text-white' : 'text-gray-600'
-                          }`}>
+                          <Text className={`font-medium ${selected ? 'text-white' : 'text-gray-600'
+                            }`}>
                             {age}
                           </Text>
                         </Pressable>
@@ -297,26 +289,24 @@ export default function MatchingPreferencesScreen() {
           </View>
         </View>
 
+        {/* Save Button */}
+        <View className="absolute bottom-0 left-0 right-0 px-4 pb-4 bg-white border-t border-gray-200">
+          <Pressable
+            onPress={handleSave}
+            disabled={selectedPetTypes.length === 0}
+            className={`py-4 rounded-full items-center ${selectedPetTypes.length > 0 ? 'bg-[#F59245]' : 'bg-gray-200'
+              }`}
+          >
+            <Text className={`text-lg font-bold ${selectedPetTypes.length > 0 ? 'text-white' : 'text-gray-400'
+              }`}>
+              Save Preferences
+            </Text>
+          </Pressable>
+        </View>
+
         {/* Spacing for bottom button */}
         <View className="h-32" />
       </ScrollView>
-
-      {/* Save Button */}
-      <View className="absolute bottom-0 left-0 right-0 px-4 pb-4 bg-white border-t border-gray-200">
-        <Pressable
-          onPress={handleSave}
-          disabled={selectedPetTypes.length === 0}
-          className={`py-4 rounded-full items-center ${
-            selectedPetTypes.length > 0 ? 'bg-[#F59245]' : 'bg-gray-200'
-          }`}
-        >
-          <Text className={`text-lg font-bold ${
-            selectedPetTypes.length > 0 ? 'text-white' : 'text-gray-400'
-          }`}>
-            Save Preferences
-          </Text>
-        </Pressable>
-      </View>
     </SafeAreaView>
   );
 }
