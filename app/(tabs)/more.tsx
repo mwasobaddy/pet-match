@@ -1,17 +1,19 @@
 import { useAuthStore } from '@/store/auth.store';
+import { supabase } from '@/lib/supabase';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router } from 'expo-router';
-import React from 'react';
-import { Alert, Image, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useState, useCallback } from 'react';
+import { Alert, Image, Pressable, ScrollView, Switch, Text, View, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const MOCK_USER = {
-  name: 'John Doe',
-  email: 'john@example.com',
-  avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200',
-  joinedDate: 'January 2024',
-  subscription: 'Free',
-};
+interface UserProfile {
+  first_name: string;
+  last_name: string;
+  email: string;
+  avatar_url: string;
+  bio: string;
+  created_at: string;
+}
 
 interface MenuItemProps {
   icon: string;
@@ -57,6 +59,10 @@ function MenuSection({ title, children }: { title: string; children: React.React
 }
 
 export default function MoreScreen() {
+  const user = useAuthStore((state) => state.user);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  
   const [notifications, setNotifications] = React.useState({
     matches: true,
     messages: true,
@@ -69,6 +75,37 @@ export default function MoreScreen() {
     showDistance: true,
     showLastActive: true,
   });
+
+  useFocusEffect(
+    useCallback(() => {
+      const fetchProfile = async () => {
+        if (!user) return;
+        
+        setLoading(true);
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .single();
+        
+        if (!error && data) {
+          setProfile(data);
+        }
+        setLoading(false);
+      };
+      
+      fetchProfile();
+    }, [user])
+  );
+
+  const userName = profile?.first_name && profile?.last_name 
+    ? `${profile.first_name} ${profile.last_name}` 
+    : 'User';
+  const userEmail = user?.email || 'No email';
+  const userAvatar = profile?.avatar_url || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200';
+  const joinedDate = profile?.created_at 
+    ? new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : 'N/A';
 
   const handleClose = () => {
     router.back();
@@ -126,28 +163,34 @@ export default function MoreScreen() {
 
         {/* Profile Card */}
         <View className="mx-4 mb-6 bg-white p-4 rounded-2xl border border-gray-200">
-          <View className="flex-row items-center">
-            <Image 
-              source={{ uri: MOCK_USER.avatar }}
-              className="w-16 h-16 rounded-full"
-            />
-            <View className="flex-1 ml-4">
-              <Text className="text-lg font-bold text-gray-800">{MOCK_USER.name}</Text>
-              <Text className="text-gray-500">{MOCK_USER.email}</Text>
-              <View className="flex-row items-center mt-1">
-                <View className="bg-[#F59245]/10 px-2 py-0.5 rounded-full">
-                  <Text className="text-[#F59245] text-xs font-medium">{MOCK_USER.subscription}</Text>
-                </View>
-                <Text className="text-gray-400 text-xs ml-2">Joined {MOCK_USER.joinedDate}</Text>
-              </View>
+          {loading ? (
+            <View className="items-center py-4">
+              <ActivityIndicator size="small" color="#F59245" />
             </View>
-            <Pressable 
-              onPress={() => router.push('/profile/edit')}
-              className="w-10 h-10 bg-gray-100 rounded-full items-center justify-center"
-            >
-              <MaterialIcons name="edit" size={20} color="#6B7280" />
-            </Pressable>
-          </View>
+          ) : (
+            <View className="flex-row items-center">
+              <Image 
+                source={{ uri: userAvatar }}
+                className="w-16 h-16 rounded-full"
+              />
+              <View className="flex-1 ml-4">
+                <Text className="text-lg font-bold text-gray-800">{userName}</Text>
+                <Text className="text-gray-500">{userEmail}</Text>
+                <View className="flex-row items-center mt-1">
+                  <View className="bg-[#F59245]/10 px-2 py-0.5 rounded-full">
+                    <Text className="text-[#F59245] text-xs font-medium">Free</Text>
+                  </View>
+                  <Text className="text-gray-400 text-xs ml-2">Joined {joinedDate}</Text>
+                </View>
+              </View>
+              <Pressable 
+                onPress={() => router.push('/profile/edit')}
+                className="w-10 h-10 bg-gray-100 rounded-full items-center justify-center"
+              >
+                <MaterialIcons name="edit" size={20} color="#6B7280" />
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {/* Extra Pages Section - Links to moved pages */}
@@ -183,12 +226,12 @@ export default function MoreScreen() {
           <MenuItem 
             icon="vpn-key" 
             title="Change Password" 
-            onPress={() => router.push('/(auth)/resetpassword')}
+            onPress={() => router.push('/profile/reset-password')}
           />
           <MenuItem 
             icon="email" 
             title="Email" 
-            subtitle={MOCK_USER.email}
+            subtitle={userEmail}
             onPress={() => router.push('/profile/change-email')}
           />
           <MenuItem 

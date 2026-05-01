@@ -44,4 +44,4 @@ app-example
 
 PETMATCH_MODULES.md
 supabaseToApp.md
-.env
+config.bat
