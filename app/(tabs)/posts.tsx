@@ -1,13 +1,13 @@
 import ContentCreation from '@/components/content-creation';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Alert,
+  ActivityIndicator,
   Dimensions,
   FlatList,
   Image,
-  Modal,
   ScrollView,
   Text,
   TextInput,
@@ -15,8 +15,12 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/store/auth.store';
 
 const { width: screenWidth } = Dimensions.get('window');
+
+const DEFAULT_PET_IMAGE = 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=200';
 
 // Types
 interface Post {
@@ -25,14 +29,15 @@ interface Post {
   petName: string;
   petImage: string;
   ownerName: string;
-  petCategory: 'dog' | 'cat' | 'bird' | 'other';
+  ownerId: string;
+  petCategory: string;
   timestamp: Date;
   location?: string;
   text: string;
   hashtags: string[];
   media?: string[];
-  likes: number;
-  comments: Comment[];
+  likesCount: number;
+  commentsCount: number;
   isLiked: boolean;
   isSaved: boolean;
 }
@@ -57,119 +62,6 @@ interface Reply {
   timestamp: Date;
 }
 
-// Mock data
-const mockPosts: Post[] = [
-  {
-    id: '1',
-    petId: '1',
-    petName: 'Luna',
-    petImage: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=200',
-    ownerName: 'Sarah M.',
-    petCategory: 'dog',
-    timestamp: new Date(Date.now() - 30 * 60 * 1000),
-    location: 'Central Park, NYC',
-    text: 'Luna had the best day at the park today! She made so many new friends 🐕❤️',
-    hashtags: ['#DogLife', '#ParkDay', '#GoldenRetriever'],
-    media: ['https://images.unsplash.com/photo-1552053831-71594a27632d?w=800'],
-    likes: 124,
-    comments: [
-      {
-        id: 'c1',
-        userId: 'u2',
-        userName: 'Mike T.',
-        userImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-        text: 'So adorable! Luna looks so happy 💕',
-        timestamp: new Date(Date.now() - 15 * 60 * 1000),
-        likes: 8,
-        replies: [],
-      },
-    ],
-    isLiked: false,
-    isSaved: false,
-  },
-  {
-    id: '2',
-    petId: '2',
-    petName: 'Whiskers',
-    petImage: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200',
-    ownerName: 'Emma K.',
-    petCategory: 'cat',
-    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-    text: 'Anyone else\'s cat a total weirdo at 3am? 🐱🌙 #CatLife #NightOwl',
-    hashtags: ['#CatLife', '#NightOwl', '#WeirdCat'],
-    likes: 89,
-    comments: [
-      {
-        id: 'c2',
-        userId: 'u3',
-        userName: 'Jessica L.',
-        userImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100',
-        text: 'LOL yes! My cat does the same thing 😂',
-        timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000),
-        likes: 5,
-        replies: [
-          {
-            id: 'r1',
-            userId: 'u2',
-            userName: 'Mike T.',
-            userImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-            text: 'Cats are nocturnal by nature!',
-            timestamp: new Date(Date.now() - 30 * 60 * 1000),
-          },
-        ],
-      },
-    ],
-    isLiked: true,
-    isSaved: false,
-  },
-  {
-    id: '3',
-    petId: '3',
-    petName: 'Coco',
-    petImage: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=200',
-    ownerName: 'David R.',
-    petCategory: 'dog',
-    timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000),
-    location: 'Beach Boardwalk',
-    text: 'Beach day with my best friend! Nothing beats summer vibes with Coco 🏖️🐶',
-    hashtags: ['#BeachDog', '#SummerVibes', '#Labrador'],
-    media: [
-      'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800',
-      'https://images.unsplash.com/photo-1543071220-6ee5bf71a54e?w=800',
-    ],
-    likes: 256,
-    comments: [],
-    isLiked: false,
-    isSaved: true,
-  },
-  {
-    id: '4',
-    petId: '4',
-    petName: 'Tweety',
-    petImage: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=200',
-    ownerName: 'Lisa P.',
-    petCategory: 'bird',
-    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),
-    text: 'Tweety learned a new trick today! She can now say "Good Morning" 🐦✨',
-    hashtags: ['#BirdLife', '#Parrot', '#TalkingBird'],
-    likes: 178,
-    comments: [
-      {
-        id: 'c3',
-        userId: 'u4',
-        userName: 'Tom H.',
-        userImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100',
-        text: 'That\'s amazing! What a smart bird 🐦',
-        timestamp: new Date(Date.now() - 20 * 60 * 60 * 1000),
-        likes: 12,
-        replies: [],
-      },
-    ],
-    isLiked: false,
-    isSaved: false,
-  },
-];
-
 // Pet categories
 const petCategories = [
   { id: 'all', label: 'All', icon: 'apps' },
@@ -187,7 +79,9 @@ const sortOptions = [
 ];
 
 export default function MessageWall() {
-  const [posts, setPosts] = useState<Post[]>(mockPosts);
+  const user = useAuthStore((state) => state.user);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeSort, setActiveSort] = useState('latest');
   const [activeCategory, setActiveCategory] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
@@ -196,7 +90,138 @@ export default function MessageWall() {
   const [commentText, setCommentText] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const handleCreatePost = (newPost: {
+  // Fetch posts from database
+  useEffect(() => {
+    const fetchPosts = async () => {
+      try {
+        // Fetch posts with pet and profile info
+        const { data: postsData, error } = await supabase
+          .from('posts')
+          .select(`
+            *,
+            pet:pet_id(id, name, photos, type),
+            user:user_id(id, first_name, last_name, avatar_url)
+          `)
+          .eq('is_public', true)
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        if (error) {
+          console.log('Error fetching posts:', error.message);
+          setPosts([]);
+        } else if (postsData) {
+          // Get user's likes to determine which posts are liked
+          let userLikedPosts: string[] = [];
+          if (user) {
+            const { data: likesData } = await supabase
+              .from('post_likes')
+              .select('post_id')
+              .eq('user_id', user.id);
+            userLikedPosts = likesData?.map((l) => l.post_id) || [];
+          }
+
+          const transformedPosts: Post[] = postsData.map((post: any) => ({
+            id: post.id,
+            petId: post.pet?.id || '',
+            petName: post.pet?.name || 'Unknown',
+            petImage: post.pet?.photos?.[0] || DEFAULT_PET_IMAGE,
+            ownerName: post.user ? `${post.user.first_name || ''} ${post.user.last_name || ''}`.trim() || 'Pet Owner' : 'Pet Owner',
+            ownerId: post.user?.id || '',
+            petCategory: post.pet?.type || 'other',
+            timestamp: new Date(post.created_at),
+            location: post.location || undefined,
+            text: post.content || '',
+            hashtags: post.hashtags || [],
+            media: post.images || [],
+            likesCount: post.likes_count || 0,
+            commentsCount: post.comments_count || 0,
+            isLiked: userLikedPosts.includes(post.id),
+            isSaved: false,
+          }));
+          setPosts(transformedPosts);
+        }
+      } catch (error) {
+        console.error('Error fetching posts:', error);
+        setPosts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPosts();
+
+    // Real-time subscription for post updates
+    const channel = supabase
+      .channel('public-posts')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'posts',
+        },
+        (payload) => {
+          if (payload.eventType === 'UPDATE') {
+            setPosts((prev) =>
+              prev.map((post) =>
+                post.id === payload.new.id
+                  ? {
+                    ...post,
+                    likesCount: payload.new.likes_count ?? post.likesCount,
+                    commentsCount: payload.new.comments_count ?? post.commentsCount,
+                  }
+                  : post
+              )
+            );
+          } else if (payload.eventType === 'INSERT') {
+            // Fetch the new post with pet and user info
+            const fetchNewPost = async () => {
+              const { data: newPostData } = await supabase
+                .from('posts')
+                .select(`
+                  *,
+                  pet:pet_id(id, name, photos, type),
+                  user:user_id(id, first_name, last_name, avatar_url)
+                `)
+                .eq('id', payload.new.id)
+                .single();
+
+              if (newPostData) {
+                const newPost: Post = {
+                  id: newPostData.id,
+                  petId: newPostData.pet?.id || '',
+                  petName: newPostData.pet?.name || 'Unknown',
+                  petImage: newPostData.pet?.photos?.[0] || DEFAULT_PET_IMAGE,
+                  ownerName: newPostData.user ? `${newPostData.user.first_name || ''} ${newPostData.user.last_name || ''}`.trim() || 'Pet Owner' : 'Pet Owner',
+                  ownerId: newPostData.user?.id || '',
+                  petCategory: newPostData.pet?.type || 'other',
+                  timestamp: new Date(newPostData.created_at),
+                  location: newPostData.location || undefined,
+                  text: newPostData.content || '',
+                  hashtags: newPostData.hashtags || [],
+                  media: newPostData.images || [],
+                  likesCount: newPostData.likes_count || 0,
+                  commentsCount: newPostData.comments_count || 0,
+                  isLiked: false,
+                  isSaved: false,
+                };
+                setPosts((prev) => [newPost, ...prev]);
+              }
+            };
+            fetchNewPost();
+          } else if (payload.eventType === 'DELETE') {
+            setPosts((prev) => prev.filter((post) => post.id !== payload.old.id));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const handleCreatePost = async (newPost: {
     text: string;
     hashtags: string[];
     location: string;
@@ -205,26 +230,74 @@ export default function MessageWall() {
     media: { uri: string; type: string; duration?: number }[];
     isPrivate: boolean;
   }) => {
-    const post: Post = {
-      id: Date.now().toString(),
-      petId: 'my-pet',
-      petName: 'My Pet',
-      petImage: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      ownerName: 'Me',
-      petCategory: newPost.petCategory as 'dog' | 'cat' | 'bird' | 'other',
-      timestamp: new Date(),
-      location: newPost.location || undefined,
-      text: newPost.text,
-      hashtags: newPost.hashtags,
-      media: newPost.media.map((m) => m.uri),
-      likes: 0,
-      comments: [],
-      isLiked: false,
-      isSaved: false,
-    };
+    if (!user) {
+      Alert.alert('Error', 'Please sign in to create a post');
+      return;
+    }
 
-    setPosts([post, ...posts]);
-    Alert.alert('Success', 'Your post has been published!');
+    try {
+      // Get user's default pet
+      const { data: pets } = await supabase
+        .from('pets')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('is_default', true)
+        .limit(1);
+
+      const petId = pets && pets.length > 0 ? pets[0].id : null;
+
+      const { error } = await supabase
+        .from('posts')
+        .insert({
+          user_id: user.id,
+          pet_id: petId,
+          content: newPost.text,
+          hashtags: newPost.hashtags,
+          location: newPost.location || null,
+          category: newPost.petCategory,
+          images: newPost.media.map((m) => m.uri),
+          is_public: !newPost.isPrivate,
+          likes_count: 0,
+          comments_count: 0,
+        });
+
+      if (error) {
+        Alert.alert('Error', 'Failed to create post. Please try again.');
+      } else {
+        Alert.alert('Success', 'Your post has been published!');
+        // Refresh posts
+        const { data: postsData } = await supabase
+          .from('posts')
+          .select('*, pet:pet_id(id, name, photos, type), user:user_id(id, first_name, last_name, avatar_url)')
+          .eq('is_public', true)
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        if (postsData) {
+          const transformedPosts: Post[] = postsData.map((post: any) => ({
+            id: post.id,
+            petId: post.pet?.id || '',
+            petName: post.pet?.name || 'Unknown',
+            petImage: post.pet?.photos?.[0] || DEFAULT_PET_IMAGE,
+            ownerName: post.user ? `${post.user.first_name || ''} ${post.user.last_name || ''}`.trim() || 'Pet Owner' : 'Pet Owner',
+            ownerId: post.user?.id || '',
+            petCategory: post.pet?.type || 'other',
+            timestamp: new Date(post.created_at),
+            location: post.location || undefined,
+            text: post.content || '',
+            hashtags: post.hashtags || [],
+            media: post.images || [],
+            likesCount: post.likes_count || 0,
+            commentsCount: post.comments_count || 0,
+            isLiked: false,
+            isSaved: false,
+          }));
+          setPosts(transformedPosts);
+        }
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Something went wrong. Please try again.');
+    }
   };
 
   const formatTime = (date: Date) => {
@@ -241,18 +314,60 @@ export default function MessageWall() {
     return date.toLocaleDateString();
   };
 
-  const handleLike = (postId: string) => {
+  const handleLike = async (postId: string) => {
+    const post = posts.find(p => p.id === postId);
+    if (!post || !user) return;
+    
+    const wasLiked = post.isLiked;
+    
+    // Optimistic update
     setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
+      prev.map((p) =>
+        p.id === postId
           ? {
-            ...post,
-            isLiked: !post.isLiked,
-            likes: post.isLiked ? post.likes - 1 : post.likes + 1,
+            ...p,
+            isLiked: !p.isLiked,
+            likesCount: p.isLiked ? p.likesCount - 1 : p.likesCount + 1,
           }
-          : post
+          : p
       )
     );
+    
+    try {
+      if (!wasLiked) {
+        // Add like to database
+        const { error } = await supabase
+          .from('post_likes')
+          .insert({
+            post_id: postId,
+            user_id: user.id,
+          });
+        // Ignore duplicate key error - post is already liked
+        if (error && error.code !== '23505') throw error;
+      } else {
+        // Remove like from database
+        const { error } = await supabase
+          .from('post_likes')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', user.id);
+        if (error) throw error;
+      }
+    } catch (error: any) {
+      console.error('Error toggling like:', error.message);
+      // Revert on error
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId
+            ? {
+              ...p,
+              isLiked: wasLiked,
+              likesCount: wasLiked ? p.likesCount + 1 : p.likesCount - 1,
+            }
+            : p
+        )
+      );
+    }
   };
 
   const handleSave = (postId: string) => {
@@ -300,7 +415,7 @@ export default function MessageWall() {
     .filter((post) => activeCategory === 'all' || post.petCategory === activeCategory)
     .sort((a, b) => {
       if (activeSort === 'latest') return b.timestamp.getTime() - a.timestamp.getTime();
-      if (activeSort === 'popular') return b.likes - a.likes;
+      if (activeSort === 'popular') return b.likesCount - a.likesCount;
       return 0; // Following - would need follow logic
     });
 
@@ -380,7 +495,7 @@ export default function MessageWall() {
             color={item.isLiked ? '#F59245' : '#666'}
           />
           <Text className={`ml-1 ${item.isLiked ? 'text-[#F59245]' : 'text-gray-600'}`}>
-            {item.likes}
+            {item.likesCount}
           </Text>
         </TouchableOpacity>
 
@@ -392,7 +507,7 @@ export default function MessageWall() {
           }}
         >
           <Ionicons name="chatbubble-outline" size={22} color="#666" />
-          <Text className="ml-1 text-gray-600">{item.comments.length}</Text>
+          <Text className="ml-1 text-gray-600">{item.commentsCount}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity className="flex-row items-center mr-6" onPress={() => handleShare(item)}>
@@ -503,7 +618,7 @@ export default function MessageWall() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-white" edges={['top']} style={{ overflow: 'visible' }}>
       {/* Header */}
       <View className="bg-white px-4 py-3 border-b border-gray-200">
         <View className="flex-row items-center justify-between">
@@ -574,30 +689,39 @@ export default function MessageWall() {
       )}
 
       {/* Feed */}
-      <FlatList
-        data={filteredPosts}
-        renderItem={renderPost}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="py-2"
-        ListEmptyComponent={
-          <View className="items-center justify-center py-20">
-            <Ionicons name="newspaper-outline" size={64} color="#ddd" />
-            <Text className="text-gray-500 mt-4">No posts yet</Text>
-            <Text className="text-gray-400 text-sm mt-1">
-              Be the first to share something!
-            </Text>
-          </View>
-        }
-      />
+      {loading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#F59245" />
+          <Text className="text-gray-500 mt-4">Loading posts...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredPosts}
+          renderItem={renderPost}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerClassName="py-2"
+          ListEmptyComponent={
+            <View className="items-center justify-center py-20">
+              <Ionicons name="newspaper-outline" size={64} color="#ddd" />
+              <Text className="text-gray-500 mt-4">No posts yet</Text>
+              <Text className="text-gray-400 text-sm mt-1">
+                Be the first to share something!
+              </Text>
+            </View>
+          }
+        />
+      )}
 
-      {/* Floating Create Button */}
-      <TouchableOpacity
-        className="absolute bottom-6 right-6 w-14 h-14 bg-[#F59245] rounded-full items-center justify-center shadow-lg"
-        onPress={() => setShowCreateModal(true)}
-      >
-        <Ionicons name="add" size={28} color="white" />
-      </TouchableOpacity>
+      {/* Floating Create Button - positioned outside the conditional */}
+      <View className="absolute bottom-6 right-6 z-50">
+        <TouchableOpacity
+          className="w-14 h-14 bg-[#F59245] rounded-full items-center justify-center shadow-lg"
+          onPress={() => setShowCreateModal(true)}
+        >
+          <Ionicons name="add" size={28} color="white" />
+        </TouchableOpacity>
+      </View>
 
       <ContentCreation
         visible={showCreateModal}
