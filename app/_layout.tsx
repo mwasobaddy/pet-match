@@ -37,6 +37,7 @@ return (
         <Stack.Screen name="profile/pets" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="profile/change-email" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="profile/change-phone" options={{ headerShown: false, animation: 'slide_from_right' }} />
+        <Stack.Screen name="profile/reset-password" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="(terms&conditions)/terms" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="(terms&conditions)/privacy" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'slide_from_right' }} />
@@ -56,7 +57,7 @@ return (
 }
 
 function NavigationGuard() {
-  const { hydrate, isHydrated, user, hasCompletedOnboarding, checkOnboardingStatus } = useAuthStore();
+  const { hydrate, isHydrated, user, getOnboardingRoute } = useAuthStore();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -76,12 +77,8 @@ function NavigationGuard() {
       return;
     }
 
-    // User exists - always check database for onboarding status
-    checkOnboardingStatus().then((onboardingComplete) => {
-      const route = !onboardingComplete
-        ? "/onboarding/name"
-        : "/(tabs)/explore";
-
+    // User exists - get appropriate route based on profile/pet status
+    getOnboardingRoute().then((route) => {
       router.replace(route);
     });
   }, [ready, isHydrated, user]); // Run when user changes!

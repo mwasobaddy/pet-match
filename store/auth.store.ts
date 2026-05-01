@@ -293,6 +293,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     try {
+      // Convert comma-separated tags to PostgreSQL array format
+      const tagsArray = data.tags && typeof data.tags === 'string'
+        ? `{${data.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t).join(',')}}`
+        : '{}';
+
       // For images, in production you'd upload to Supabase Storage first
       // Here we'll just store the URLs as a JSON array
       const { error } = await supabase
@@ -304,7 +309,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           age: parseInt(data.age) || 1,
           gender: data.gender,
           breed: data.breed,
-          personality_tags: data.tags,
+          personality_tags: tagsArray,
           description: data.description,
           photos: data.images,  // matches database schema
         });
@@ -400,6 +405,43 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (error) {
       console.error('Error checking onboarding:', error);
       return false;
+    }
+  },
+
+  // Get the appropriate route based on onboarding status
+  getOnboardingRoute: async () => {
+    const { user } = get();
+    if (!user) return '/welcome';
+
+    try {
+      // Check profile exists
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .single();
+
+      // Check at least one pet exists
+      const { data: pets } = await supabase
+        .from('pets')
+        .select('id')
+        .eq('user_id', user.id)
+        .limit(1);
+
+      // Determine which route based on what exists
+      if (!profile) {
+        // No profile - start from beginning
+        return '/onboarding/name';
+      } else if (!pets || pets.length === 0) {
+        // Has profile but no pet - skip to pet setup
+        return '/onboarding/pet-type';
+      } else {
+        // Has both profile and pet - onboarding complete
+        return '/(tabs)/explore';
+      }
+    } catch (error) {
+      console.error('Error getting onboarding route:', error);
+      return '/welcome';
     }
   },
 }));

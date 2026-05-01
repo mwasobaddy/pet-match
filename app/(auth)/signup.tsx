@@ -2,7 +2,7 @@ import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import SimpleLineIcons from "@expo/vector-icons/SimpleLineIcons";
 import React, { useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Alert, Image, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useAuthStore } from "@/store/auth.store";
 
 import Logo from "@/assets/images/logo-orange.png";
 import { router } from 'expo-router';
+import { validatePassword, getPasswordStrength, getStrengthColor, getStrengthLabel } from '@/utils/password';
 
 export default function SignupScreen() {
     const [email, setEmail] = useState("");
@@ -18,19 +19,28 @@ export default function SignupScreen() {
     const [confirmPassword, setConfirmPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
     const [confirmPasswordError, setConfirmPasswordError] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const { signUpWithEmail, loading } = useAuthStore();
 
+    const passwordValidation = validatePassword(password);
+    const strength = getPasswordStrength(password);
+    
     const isValid =
         email.trim().length > 0 &&
-        password.trim().length >= 6 &&
-        confirmPassword.trim().length >= 6 &&
-        password === confirmPassword;
+        passwordValidation.isValid &&
+        confirmPassword === password;
 
 const handleSignUp = async () => {
   // Validate passwords match before submitting
   if (password !== confirmPassword) {
     setConfirmPasswordError("Passwords don't match");
+    return;
+  }
+
+  if (!passwordValidation.isValid) {
+    setPasswordError("Password does not meet requirements");
     return;
   }
 
@@ -97,7 +107,7 @@ const handleSignUp = async () => {
                 </View>
 
                 {/* Password Input */}
-                <View className="mb-5">
+                <View className="mb-2">
                     <Input
                         label="Password"
                         value={password}
@@ -108,12 +118,55 @@ const handleSignUp = async () => {
                             } else {
                                 setConfirmPasswordError("");
                             }
+                            setPasswordError("");
                         }}
-                        placeholder="Min 6 characters"
-                        secureTextEntry
+                        placeholder="Create a strong password"
+                        secureTextEntry={!showPassword}
+                        rightIcon={
+                            <Pressable onPress={() => setShowPassword(!showPassword)}>
+                                <MaterialIcons 
+                                    name={showPassword ? "visibility-off" : "visibility"} 
+                                    size={24} 
+                                    color="#666" 
+                                />
+                            </Pressable>
+                        }
                         error={passwordError}
                     />
+                    
+                    {/* Password Strength Indicator */}
+                    {password.length > 0 && (
+                        <View className="mt-2">
+                            <View className="flex-row items-center mb-1">
+                                <View className="flex-1 h-1.5 bg-gray-200 rounded-full mr-2">
+                                    <View 
+                                        className="h-full rounded-full" 
+                                        style={{ 
+                                            width: strength === 'weak' ? '33%' : strength === 'medium' ? '66%' : '100%',
+                                            backgroundColor: getStrengthColor(strength)
+                                        }} 
+                                    />
+                                </View>
+                                <Text 
+                                    className="text-xs font-medium"
+                                    style={{ color: getStrengthColor(strength) }}
+                                >
+                                    {getStrengthLabel(strength)}
+                                </Text>
+                            </View>
+                        </View>
+                    )}
                 </View>
+
+                {/* Password Requirements */}
+                {password.length > 0 && !passwordValidation.isValid && (
+                    <View className="bg-gray-50 p-3 rounded-lg mb-4">
+                        <Text className="text-xs text-gray-500 font-medium mb-1">Password must have:</Text>
+                        {passwordValidation.errors.map((err, idx) => (
+                            <Text key={idx} className="text-xs text-red-500">• {err}</Text>
+                        ))}
+                    </View>
+                )}
 
                 {/* Confirm Password Input */}
                 <View className="mb-5">
@@ -128,8 +181,17 @@ const handleSignUp = async () => {
                                 setConfirmPasswordError("");
                             }
                         }}
-                        placeholder="Confirm password"
-                        secureTextEntry
+                        placeholder="Confirm your password"
+                        secureTextEntry={!showConfirmPassword}
+                        rightIcon={
+                            <Pressable onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                                <MaterialIcons 
+                                    name={showConfirmPassword ? "visibility-off" : "visibility"} 
+                                    size={24} 
+                                    color="#666" 
+                                />
+                            </Pressable>
+                        }
                         error={confirmPasswordError}
                     />
                 </View>

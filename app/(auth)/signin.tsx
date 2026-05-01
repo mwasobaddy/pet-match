@@ -16,10 +16,11 @@ export default function SigninScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   
   const { signInWithEmail, loading } = useAuthStore();
 
-  const isValid = email.trim().length > 0 && password.trim().length >= 6;
+  const isValid = email.trim().length > 0 && password.trim().length >= 8;
 
   const handleSignIn = async () => {
     if (!isValid) return;
@@ -89,20 +90,29 @@ export default function SigninScreen() {
  />
  </View>
  
- {/* Password Input */}
- <View className="mb-2">
- <Input
- label="Password"
- value={password}
- onChangeText={(text) => {
- setPassword(text);
- setError("");
- }}
- placeholder="Enter your password"
- secureTextEntry
- error={error}
- />
- </View>
+{/* Password Input */}
+  <View className="mb-2">
+  <Input
+    label="Password"
+    value={password}
+    onChangeText={(text) => {
+      setPassword(text);
+      setError("");
+    }}
+    placeholder="Enter your password"
+    secureTextEntry={!showPassword}
+    rightIcon={
+      <Pressable onPress={() => setShowPassword(!showPassword)}>
+        <MaterialIcons 
+          name={showPassword ? "visibility-off" : "visibility"} 
+          size={24} 
+          color="#666" 
+        />
+      </Pressable>
+    }
+    error={error}
+  />
+  </View>
         
         {/* Forgot Password */}
         <View className="mb-2">
