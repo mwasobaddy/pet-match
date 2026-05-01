@@ -27,7 +27,11 @@ const GENDERS = [
 ];
 
 export default function PetDetails() {
-  const { type, name } = useLocalSearchParams<{ type: string; name: string }>();
+  const params = useLocalSearchParams<{ type: string; name: string; edit?: string; petId?: string }>();
+  const { type, name } = params;
+  const isEditMode = params.edit === 'true';
+  const editPetId = params.petId;
+  
   const [age, setAge] = useState('');
   const [gender, setGender] = useState<string | null>(null);
   const [breed, setBreed] = useState('');
@@ -44,17 +48,24 @@ export default function PetDetails() {
 
   const handleNext = () => {
     if (age && gender) {
+      const navigationParams: any = { 
+        type, 
+        name, 
+        age, 
+        gender,
+        breed: breed || 'Not specified',
+        tags: selectedTags.join(','),
+        description
+      };
+      
+      if (isEditMode && editPetId) {
+        navigationParams.edit = 'true';
+        navigationParams.petId = editPetId;
+      }
+      
       router.push({
         pathname: '/onboarding/pet-photos',
-        params: { 
-          type, 
-          name, 
-          age, 
-          gender,
-          breed: breed || 'Not specified',
-          tags: selectedTags.join(','),
-          description
-        }
+        params: navigationParams
       });
     }
   };
@@ -62,6 +73,14 @@ export default function PetDetails() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <ScrollView className="flex-1 px-6 pt-6" showsVerticalScrollIndicator={false}>
+        {/* Back Button */}
+        <Pressable 
+          className="self-start mb-4"
+          onPress={() => router.back()}
+        >
+          <MaterialIcons name="arrow-back" size={24} color="#666" />
+        </Pressable>
+
         {/* Progress */}
         <View className="flex-row gap-2 mb-6">
           <View className="flex-1 h-1 bg-[#F59245] rounded-full" />
@@ -71,10 +90,12 @@ export default function PetDetails() {
 
         {/* Header */}
         <Text className="text-2xl font-bold text-gray-800 mb-2">
-          Tell us about {name}
+          {isEditMode ? `Update ${name}'s details` : `Tell us about ${name}`}
         </Text>
         <Text className="text-gray-500 mb-6">
-          Add some details to help others get to know your pet
+          {isEditMode 
+            ? 'Update details to help others get to know your pet' 
+            : 'Add some details to help others get to know your pet'}
         </Text>
 
         {/* Age */}

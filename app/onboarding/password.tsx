@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import Input from '@/components/ui/input';
 import { useAuthStore } from '@/store/auth.store';
+import { validatePassword, getPasswordStrength, getStrengthColor, getStrengthLabel } from '@/utils/password';
 
 export default function OnboardingPasswordScreen() {
   const { requirePassword, firstName, lastName, mobile } = useLocalSearchParams<{ 
@@ -18,12 +19,17 @@ export default function OnboardingPasswordScreen() {
   }>();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const needsPassword = requirePassword === 'true';
   
+  const passwordValidation = validatePassword(password);
+  const strength = getPasswordStrength(password);
+  
   const isValid = needsPassword 
-    ? password.trim().length >= 8 && password === confirmPassword
+    ? passwordValidation.isValid && password === confirmPassword
     : true; // Skip validation if password not required
 
   const handleComplete = async () => {
@@ -77,30 +83,77 @@ export default function OnboardingPasswordScreen() {
 
         {needsPassword && (
         <>
-          <View className="mb-5">
+          <View className="mb-2">
             <Input
               label="Password"
               value={password}
               onChangeText={setPassword}
-              placeholder="********"
-              secureTextEntry
+              placeholder="Create a strong password"
+              secureTextEntry={!showPassword}
+              rightIcon={
+                <Pressable onPress={() => setShowPassword(!showPassword)}>
+                  <MaterialIcons 
+                    name={showPassword ? "visibility-off" : "visibility"} 
+                    size={24} 
+                    color="#666" 
+                  />
+                </Pressable>
+              }
             />
+            
+            {/* Password Strength Indicator */}
+            {password.length > 0 && (
+              <View className="mt-2">
+                <View className="flex-row items-center mb-1">
+                  <View className="flex-1 h-1.5 bg-gray-200 rounded-full mr-2">
+                    <View 
+                      className="h-full rounded-full" 
+                      style={{ 
+                        width: strength === 'weak' ? '33%' : strength === 'medium' ? '66%' : '100%',
+                        backgroundColor: getStrengthColor(strength)
+                      }} 
+                    />
+                  </View>
+                  <Text 
+                    className="text-xs font-medium"
+                    style={{ color: getStrengthColor(strength) }}
+                  >
+                    {getStrengthLabel(strength)}
+                  </Text>
+                </View>
+              </View>
+            )}
           </View>
+
+          {/* Password Requirements */}
+          {password.length > 0 && !passwordValidation.isValid && (
+            <View className="bg-gray-50 p-3 rounded-lg mb-4">
+              <Text className="text-xs text-gray-500 font-medium mb-1">Password must have:</Text>
+              {passwordValidation.errors.map((err, idx) => (
+                <Text key={idx} className="text-xs text-red-500">• {err}</Text>
+              ))}
+            </View>
+          )}
 
           <View className="mb-5">
             <Input
               label="Confirm Password"
               value={confirmPassword}
               onChangeText={setConfirmPassword}
-              placeholder="********"
-              secureTextEntry
+              placeholder="Confirm your password"
+              secureTextEntry={!showConfirmPassword}
+              rightIcon={
+                <Pressable onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                  <MaterialIcons 
+                    name={showConfirmPassword ? "visibility-off" : "visibility"} 
+                    size={24} 
+                    color="#666" 
+                  />
+                </Pressable>
+              }
               error={confirmPassword.length > 0 && password !== confirmPassword ? 'Passwords do not match' : undefined}
             />
           </View>
-
-          <Text className="text-gray-500 text-sm mb-4">
-            Password must be at least 8 characters
-          </Text>
         </>
         )}
 
