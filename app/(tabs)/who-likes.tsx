@@ -1,7 +1,9 @@
+import { supabase } from '@/lib/supabase';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { router } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   ScrollView,
@@ -111,9 +113,73 @@ const mockLikes: LikedPet[] = [
 ];
 
 export default function WhoLikesYou() {
-  const router = useRouter();
   const [isPremium, setIsPremium] = useState(false);
-  const [likes, setLikes] = useState<LikedPet[]>(mockLikes);
+  const [likes, setLikes] = useState<LikedPet[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Fetch likes from database
+    const fetchLikes = async () => {
+      try {
+        // First fetch the likes
+        const { data: likesData, error: likesError } = await supabase
+          .from('likes')
+          .select('*')
+          .order('created_at', { ascending: false });
+        
+        if (likesError) {
+          console.log('Error fetching likes:', likesError.message);
+          setLikes([]);
+          setLoading(false);
+          return;
+        }
+        
+        if (likesData && likesData.length > 0) {
+          // Get unique pet IDs from likes
+          const petIds = [...new Set(likesData.map(l => l.liked_pet_id))];
+          
+          // Fetch pet details separately
+          const { data: petsData } = await supabase
+            .from('pets')
+            .select('id, name, age, breed, photos')
+            .in('id', petIds);
+          
+          // Create a map of pet details
+          const petMap = new Map();
+          petsData?.forEach(pet => {
+            petMap.set(pet.id, pet);
+          });
+          
+          // Transform database data to match our interface
+          const transformedLikes = likesData.map((like: any) => {
+            const pet = petMap.get(like.liked_pet_id);
+            return {
+              id: like.id,
+              name: pet?.name || 'Unknown',
+              age: pet?.age || 1,
+              breed: pet?.breed || 'Unknown',
+              image: pet?.photos?.[0] || 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=400',
+              distance: '1 km',
+              isPremium: false,
+              likedAt: new Date(like.created_at),
+              ownerGender: 'male' as const,
+              ownerAge: 25
+            };
+          });
+          setLikes(transformedLikes);
+        } else {
+          setLikes([]);
+        }
+      } catch (error) {
+        console.error('Error fetching likes:', error);
+        setLikes([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLikes();
+  }, []);
 
   const handleUpgrade = () => {
     Alert.alert(
@@ -155,16 +221,23 @@ export default function WhoLikesYou() {
     router.push('/extra/owner-profile');
   };
 
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 bg-white" edges={['top']}>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#F59245" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
       {/* Header */}
       <View className="bg-white px-4 py-4 border-b border-gray-100">
         <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center">
-            <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center -ml-2">
-              <Ionicons name="arrow-back" size={20} color="#374151" />
-            </TouchableOpacity>
-            <View className="ml-2">
+          <View className="flex-row items-center flex-1">
+            <View>
               <Text className="text-xl font-bold text-gray-900">Who Likes You</Text>
               <Text className="text-xs text-gray-500">{likes.length} {likes.length === 1 ? 'pet' : 'pets'} interested</Text>
             </View>

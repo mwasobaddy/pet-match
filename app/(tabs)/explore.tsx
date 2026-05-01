@@ -1,145 +1,128 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useState, useEffect } from 'react';
+import { Pressable, Text, View, Image, ActivityIndicator } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
 import MatchModal from '@/components/ui/match-modal';
 import SwipeCard, { Pet } from '@/components/ui/swipe-card';
+import PetSwitcher from '@/components/ui/pet-switcher';
+import { useAuthStore } from '@/store/auth.store';
+import { supabase } from '@/lib/supabase';
 
-// Mock data - replace with API call
-const MOCK_PETS: Pet[] = [
-  {
-    id: '1',
-    name: 'Buddy',
-    type: 'Dog',
-    breed: 'Golden Retriever',
-    age: 3,
-    distance: '2 km',
-    image: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=800&q=80',
-    owner: 'Sarah',
-  },
-  {
-    id: '2',
-    name: 'Luna',
-    type: 'Cat',
-    breed: 'Siamese',
-    age: 2,
-    distance: '5 km',
-    image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&q=80',
-    owner: 'Mike',
-  },
-  {
-    id: '3',
-    name: 'Max',
-    type: 'Dog',
-    breed: 'German Shepherd',
-    age: 4,
-    distance: '3 km',
-    image: 'https://images.unsplash.com/photo-1589941013453-ec89f33b5e95?w=800&q=80',
-    owner: 'Emma',
-  },
-  {
-    id: '4',
-    name: 'Bella',
-    type: 'Dog',
-    breed: 'Labrador',
-    age: 2,
-    distance: '1 km',
-    image: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=800&q=80',
-    owner: 'James',
-  },
-  {
-    id: '5',
-    name: 'Oliver',
-    type: 'Cat',
-    breed: 'Persian',
-    age: 1,
-    distance: '4 km',
-    image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=800&q=80',
-    owner: 'Lisa',
-  },
-  {
-    id: '6',
-    name: 'Charlie',
-    type: 'Dog',
-    breed: 'French Bulldog',
-    age: 2,
-    distance: '6 km',
-    image: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=800&q=80',
-    owner: 'David',
-  },
-  {
-    id: '7',
-    name: 'Coco',
-    type: 'Dog',
-    breed: 'Poodle',
-    age: 3,
-    distance: '2 km',
-    image: 'https://images.unsplash.com/photo-1615751072497-5f5169f4d17b?w=800&q=80',
-    owner: 'Anna',
-  },
-  {
-    id: '8',
-    name: 'Milo',
-    type: 'Cat',
-    breed: 'Maine Coon',
-    age: 4,
-    distance: '3 km',
-    image: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=800&q=80',
-    owner: 'Tom',
-  },
-  {
-    id: '9',
-    name: 'Rocky',
-    type: 'Dog',
-    breed: 'Boxer',
-    age: 5,
-    distance: '7 km',
-    image: 'https://images.unsplash.com/photo-1543071220-6ee5bf71a54e?w=800&q=80',
-    owner: 'Kate',
-  },
-  {
-    id: '10',
-    name: 'Shadow',
-    type: 'Cat',
-    breed: 'British Shorthair',
-    age: 2,
-    distance: '4 km',
-    image: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=800&q=80',
-    owner: 'Jack',
-  },
-  {
-    id: '11',
-    name: 'Duke',
-    type: 'Dog',
-    breed: 'Beagle',
-    age: 1,
-    distance: '5 km',
-    image: 'https://images.unsplash.com/photo-1505628346881-b72b27e84530?w=800&q=80',
-    owner: 'Rose',
-  },
-  {
-    id: '12',
-    name: 'Simba',
-    type: 'Cat',
-    breed: 'Bengal',
-    age: 3,
-    distance: '8 km',
-    image: 'https://images.unsplash.com/photo-1592194996308-7b43878e84a6?w=800&q=80',
-    owner: 'Noah',
-  },
-];
+// Default placeholder image for pets without photos
+const DEFAULT_PET_IMAGE = 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=800&q=80';
+
+interface UserPet {
+  id: string;
+  name: string;
+  type: string;
+  photos: string[];
+  is_default: boolean;
+}
 
 export default function ExploreScreen() {
-  const [pets, setPets] = useState<Pet[]>(MOCK_PETS);
+  const user = useAuthStore((state) => state.user);
+  const [userPets, setUserPets] = useState<UserPet[]>([]);
+  const [selectedPet, setSelectedPet] = useState<UserPet | null>(null);
+  const [loadingPets, setLoadingPets] = useState(true);
+  const [loadingExplore, setLoadingExplore] = useState(true);
+  const [switcherVisible, setSwitcherVisible] = useState(false);
+  
+  const [pets, setPets] = useState<Pet[]>([]);
   const [lastDirection, setLastDirection] = useState<string | null>(null);
   const [matchModalVisible, setMatchModalVisible] = useState(false);
   const [matchedPet, setMatchedPet] = useState<Pet | null>(null);
 
-  const handleSwipe = useCallback((direction: 'left' | 'right' | 'up', petId: string) => {
+  // Fetch user's pets
+  useEffect(() => {
+    const fetchUserPets = async () => {
+      if (!user) return;
+      
+      const { data, error } = await supabase
+        .from('pets')
+        .select('id, name, type, photos, is_default')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+      
+      if (!error && data) {
+        setUserPets(data);
+        // Set the default pet as selected initially
+        const defaultPet = data.find(p => p.is_default) || data[0] || null;
+        setSelectedPet(defaultPet);
+      }
+      setLoadingPets(false);
+    };
+    
+    fetchUserPets();
+  }, [user]);
+
+  // Fetch pets for explore (all pets except user's own)
+  useEffect(() => {
+    const fetchExplorePets = async () => {
+      try {
+        // Get user's pet IDs to exclude them
+        const userPetIds = userPets.map(p => p.id);
+        
+        // Fetch all pets from other users
+        let query = supabase
+          .from('pets')
+          .select('id, name, type, breed, age, photos, user_id')
+          .order('created_at', { ascending: false });
+        
+        // If user has pets, exclude their own
+        if (userPetIds.length > 0) {
+          query = query.not('id', 'in', `(${userPetIds.join(',')})`);
+        }
+        
+        const { data, error } = await query.limit(50);
+        
+        if (error) {
+          console.log('Error fetching explore pets:', error.message);
+          setPets([]);
+        } else if (data) {
+          // Transform to Pet interface
+          const transformedPets: Pet[] = data.map(pet => ({
+            id: pet.id,
+            name: pet.name,
+            type: pet.type,
+            breed: pet.breed || 'Unknown',
+            age: pet.age || 1,
+            distance: `${Math.floor(Math.random() * 10) + 1} km`, // Placeholder - would come from location
+            image: pet.photos && pet.photos.length > 0 
+              ? pet.photos[0] 
+              : DEFAULT_PET_IMAGE,
+            owner: 'Pet Owner', // Would come from profile
+          }));
+          setPets(transformedPets);
+        }
+      } catch (error) {
+        console.error('Error fetching explore pets:', error);
+        setPets([]);
+      } finally {
+        setLoadingExplore(false);
+      }
+    };
+
+    if (user) {
+      fetchExplorePets();
+    }
+  }, [user, userPets]);
+
+  const getPetImage = (pet: UserPet): string => {
+    if (pet.photos && pet.photos.length > 0) {
+      return pet.photos[0];
+    }
+    return 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=200';
+  };
+
+  const handleSwipe = useCallback(async (direction: 'left' | 'right' | 'up', petId: string) => {
+    // Find the pet before removing from state
+    const swipedPet = pets.find(p => p.id === petId);
+    
     // Remove swiped pet from stack
     setPets((prev) => prev.filter((pet) => pet.id !== petId));
 
@@ -148,27 +131,82 @@ export default function ExploreScreen() {
     else if (direction === 'left') setLastDirection('Passed');
     else if (direction === 'up') setLastDirection('Super Liked!');
 
-    // TODO: Send swipe to backend API
-    // For demo: randomly simulate a match when liking (30% chance)
-    if ((direction === 'right' || direction === 'up') && Math.random() < 0.3) {
-      const pet = MOCK_PETS.find(p => p.id === petId);
-      if (pet) {
-        setMatchedPet(pet);
+    // If swiped right (like) or up (super like), save to database
+    if (direction === 'right' || direction === 'up') {
+      try {
+        const { error } = await supabase
+          .from('likes')
+          .insert({
+            liker_id: user?.id,
+            liked_pet_id: petId,
+            type: direction === 'up' ? 'superlike' : 'like'
+          });
+        
+        if (error && error.code !== '23505') { // Ignore unique constraint violations
+          console.log('Error saving like:', error.message);
+        }
+      } catch (error) {
+        console.log('Error saving like:', error);
+      }
+      
+      // Randomly show match modal (30% chance)
+      if (Math.random() < 0.3 && swipedPet) {
+        setMatchedPet(swipedPet);
         setMatchModalVisible(true);
       }
     }
 
     console.log(`Swiped ${direction} on pet ${petId}`);
-  }, []);
+  }, [pets, user]);
 
-  const handleUndo = useCallback(() => {
-    // For simplicity, just reload mock data
-    // In production, you'd implement proper undo with API
-    setPets(MOCK_PETS);
+  const handleUndo = useCallback(async () => {
+    try {
+      // Get user's pet IDs to exclude them
+      const userPetIds = userPets.map(p => p.id);
+      
+      // Refetch pets from database
+      let query = supabase
+        .from('pets')
+        .select('id, name, type, breed, age, photos, user_id')
+        .order('created_at', { ascending: false });
+      
+      if (userPetIds.length > 0) {
+        query = query.not('id', 'in', `(${userPetIds.join(',')})`);
+      }
+      
+      const { data, error } = await query.limit(50);
+      
+      if (!error && data) {
+        const transformedPets: Pet[] = data.map(pet => ({
+          id: pet.id,
+          name: pet.name,
+          type: pet.type,
+          breed: pet.breed || 'Unknown',
+          age: pet.age || 1,
+          distance: `${Math.floor(Math.random() * 10) + 1} km`,
+          image: pet.photos && pet.photos.length > 0 
+            ? pet.photos[0] 
+            : DEFAULT_PET_IMAGE,
+          owner: 'Pet Owner',
+        }));
+        setPets(transformedPets);
+      }
+    } catch (error) {
+      console.error('Error resetting pets:', error);
+    }
     setLastDirection(null);
-  }, []);
+  }, [userPets]);
 
   const renderCards = () => {
+    if (loadingExplore) {
+      return (
+        <View className="flex-1 justify-center items-center">
+          <ActivityIndicator size="large" color="#F59245" />
+          <Text className="text-gray-500 mt-4">Finding pets near you...</Text>
+        </View>
+      );
+    }
+    
     if (pets.length === 0) {
       return (
         <Animated.View
@@ -201,23 +239,57 @@ export default function ExploreScreen() {
     <GestureHandlerRootView className="flex-1">
       <SafeAreaView className="flex-1 bg-white">
         {/* Header */}
-        <View className="px-4 py-3 flex-row items-center justify-between">
-          <Text className="text-2xl font-bold text-[#F59245]">
-            Explore
-          </Text>
-          <View className="flex-row gap-3">
-            <Pressable
-              onPress={handleUndo}
-              className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+        <View className="px-4 py-3">
+          {/* Pet Switcher */}
+          {loadingPets ? (
+            <View className="items-center py-2">
+              <ActivityIndicator size="small" color="#F59245" />
+            </View>
+          ) : userPets.length > 0 ? (
+            <Pressable 
+              className="flex-row items-center bg-gray-100 rounded-full px-3 py-2"
+              onPress={() => setSwitcherVisible(true)}
             >
-              <MaterialCommunityIcons name="undo" size={20} color="#F59245" />
+              <Image
+                source={{ uri: selectedPet ? getPetImage(selectedPet) : 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=200' }}
+                className="w-8 h-8 rounded-full"
+              />
+              <Text className="ml-2 font-semibold text-gray-800 flex-1">
+                {selectedPet?.name || 'Select Pet'}
+              </Text>
+              <Ionicons name="chevron-down" size={20} color="#666" />
             </Pressable>
-            <Pressable
-              onPress={() => router.push('/preferences')}
-              className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+          ) : (
+            <Pressable 
+              className="flex-row items-center bg-[#F59245]/10 rounded-full px-3 py-2"
+              onPress={() => router.push('/onboarding/pet-type')}
             >
-              <MaterialCommunityIcons name="tune-variant" size={20} color="#F59245" />
+              <Ionicons name="add" size={20} color="#F59245" />
+              <Text className="ml-2 font-semibold text-[#F59245]">
+                Add a pet to start matching
+              </Text>
             </Pressable>
+          )}
+          
+          {/* Action Buttons Row */}
+          <View className="flex-row items-center justify-between mt-3">
+            <Text className="text-2xl font-bold text-[#F59245]">
+              Explore
+            </Text>
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={handleUndo}
+                className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+              >
+                <MaterialCommunityIcons name="undo" size={20} color="#F59245" />
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/preferences')}
+                className="w-10 h-10 bg-white rounded-full justify-center items-center shadow"
+              >
+                <MaterialCommunityIcons name="tune-variant" size={20} color="#F59245" />
+              </Pressable>
+            </View>
           </View>
         </View>
 
@@ -271,6 +343,15 @@ export default function ExploreScreen() {
           visible={matchModalVisible}
           matchedPet={matchedPet}
           onClose={() => setMatchModalVisible(false)}
+        />
+
+        {/* Pet Switcher Modal */}
+        <PetSwitcher
+          pets={userPets}
+          selectedPet={selectedPet}
+          onSelectPet={(pet) => setSelectedPet(pet)}
+          visible={switcherVisible}
+          onClose={() => setSwitcherVisible(false)}
         />
       </SafeAreaView>
     </GestureHandlerRootView>

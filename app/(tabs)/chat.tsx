@@ -1,7 +1,8 @@
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Dimensions,
   FlatList,
   Image,
@@ -14,6 +15,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { useTabBar } from '@/hooks/use-tab-bar';
+import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/store/auth.store';
 
 // Types
 interface Message {
@@ -117,15 +120,115 @@ const { width: screenWidth } = Dimensions.get('window');
 const stickers = ['🐾', '🐕', '🐈', '🦜', '🐰', '❤️', '🎉', '🥰'];
 
 export default function ChatList() {
-  const router = useRouter();
+  const user = useAuthStore((state) => state.user);
   const insets = useSafeAreaInsets();
   const { hideTabBar, showTabBar } = useTabBar();
-  const [chats, setChats] = useState<Chat[]>(mockChats);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messageText, setMessageText] = useState('');
   const [showStickers, setShowStickers] = useState(false);
   const [showMediaOptions, setShowMediaOptions] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+
+// Fetch chats from database
+  useEffect(() => {
+    const fetchChats = async () => {
+      try {
+        // First fetch the matches
+        const { data: matchesData, error: matchesError } = await supabase
+          .from('matches')
+          .select('*')
+          .or(`user_id_1.eq.${user?.id},user_id_2.eq.${user?.id}`)
+          .order('created_at', { ascending: false });
+
+        if (matchesError) {
+          console.log('Error fetching matches:', matchesError.message);
+          setChats([]);
+          setLoading(false);
+          return;
+        }
+        
+        if (matchesData && matchesData.length > 0) {
+          // Get all pet IDs from matches
+          const petIds = new Set<string>();
+          matchesData.forEach((m: any) => {
+            if (m.pet_1_id) petIds.add(m.pet_1_id);
+            if (m.pet_2_id) petIds.add(m.pet_2_id);
+          });
+          
+          // Fetch pet details
+          const { data: petsData } = await supabase
+            .from('pets')
+            .select('id, name, photos')
+            .in('id', Array.from(petIds));
+          
+          // Create a map of pet details
+          const petMap = new Map();
+          petsData?.forEach(pet => {
+            petMap.set(pet.id, pet);
+          });
+          
+          // Get match IDs for fetching messages
+          const matchIds = matchesData.map((m: any) => m.id);
+          
+          // Fetch messages for these matches
+          const { data: messagesData } = await supabase
+            .from('messages')
+            .select('id, match_id, content, created_at, sender_id')
+            .in('match_id', matchIds)
+            .order('created_at', { ascending: true });
+          
+          // Group messages by match_id
+          const messagesByMatch = new Map();
+          messagesData?.forEach((m: any) => {
+            if (!messagesByMatch.has(m.match_id)) {
+              messagesByMatch.set(m.match_id, []);
+            }
+            messagesByMatch.get(m.match_id).push(m);
+          });
+
+          // Transform matches to chats
+          const transformedChats = matchesData.map((match: any) => {
+            // Determine which pet belongs to the other user
+            const otherPetId = match.user_id_1 === user?.id ? match.pet_2_id : match.pet_1_id;
+            const otherPet = petMap.get(otherPetId);
+            const messages = messagesByMatch.get(match.id) || [];
+            const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
+            
+            return {
+              id: match.id,
+              petName: otherPet?.name || 'Unknown',
+              petImage: otherPet?.photos?.[0] || 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=200',
+              lastMessage: lastMessage?.content || 'Start a conversation',
+              timestamp: new Date(match.created_at),
+              unreadCount: 0,
+              isOnline: false,
+              messages: messages.map((m: any) => ({
+                id: m.id || Date.now().toString(),
+                senderId: m.sender_id === user?.id ? 'me' : 'other',
+                text: m.content,
+                timestamp: new Date(m.created_at),
+                type: 'text'
+              }))
+            };
+          });
+          setChats(transformedChats);
+        } else {
+          setChats([]);
+        }
+      } catch (error) {
+        console.error('Error fetching chats:', error);
+        setChats([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchChats();
+    }
+  }, [user]);
 
   // Hide/show tab bar when chat is selected
   useEffect(() => {
@@ -506,8 +609,15 @@ export default function ChatList() {
     <SafeAreaView className="flex-1 bg-white" edges={['top']}>
       {/* Header */}
       <View className="px-4 py-4 bg-white border-b border-gray-100">
-        <Text className="text-2xl font-bold text-gray-900">Messages</Text>
-        <Text className="text-sm text-gray-500 mt-1">Match with other pet owners</Text>
+        <View className="flex-row items-center justify-between">
+          <View>
+            <Text className="text-2xl font-bold text-gray-900">Messages</Text>
+            <Text className="text-sm text-gray-500 mt-1">Match with other pet owners</Text>
+          </View>
+          <TouchableOpacity className="p-2">
+            <Ionicons name="settings-outline" size={24} color="#666" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Search */}
@@ -523,19 +633,25 @@ export default function ChatList() {
       </View>
 
       {/* Chat List */}
-      <FlatList
-        data={chats}
-        renderItem={renderChatItem}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View className="items-center justify-center py-20">
-            <Ionicons name="chatbubbles-outline" size={64} color="#ddd" />
-            <Text className="text-gray-500 mt-4">No conversations yet</Text>
-            <Text className="text-sm text-gray-400 mt-1">Match with pets to start chatting!</Text>
-          </View>
-        }
-      />
+      {loading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#F59245" />
+        </View>
+      ) : (
+        <FlatList
+          data={chats}
+          renderItem={renderChatItem}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View className="items-center justify-center py-20">
+              <Ionicons name="chatbubbles-outline" size={64} color="#ddd" />
+              <Text className="text-gray-500 mt-4">No conversations yet</Text>
+              <Text className="text-sm text-gray-400 mt-1">Match with pets to start chatting!</Text>
+            </View>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
